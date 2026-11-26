@@ -1,0 +1,77 @@
+---
+import {
+	getEmDashEntry,
+	getSeoMeta,
+	decodeSlug,
+	getSiteSettingsWithCacheHint,
+	getPluginSettings,
+} from "emdash";
+import { PortableText } from "emdash/ui";
+import HighlightedCode from "../../components/HighlightedCode.astro";
+import VideoEmbed from "../../components/VideoEmbed.astro";
+import Base from "../../layouts/Base.astro";
+import { FLYLEAF_PLUGIN_ID, readAppearance } from "../../flyleaf/appearance";
+import { pageTemplatePath, type PageWithTemplate } from "../../flyleaf/page-templates";
+import { requireContent } from "../../flyleaf/content";
+import { publicSiteOrigin, resolveBlogSiteIdentity } from "../../utils/site-identity";
+import "../../styles/prose.css";
+
+const slug = decodeSlug(Astro.params.slug);
+
+if (!slug) {
+	return Astro.rewrite("/404");
+}
+
+const { entry: page, cacheHint } = requireContent(await getEmDashEntry<"pages", PageWithTemplate>("pages", slug));
+
+if (!page) {
+	return Astro.rewrite("/404");
+}
+
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+const templatePath = pageTemplatePath(page.data.flyleaf_template);
+if (templatePath) return Astro.redirect(templatePath + Astro.url.search, 302);
+
+const [settings, storedAppearance] = await Promise.all([
+	getSiteSettingsWithCacheHint(),
+	getPluginSettings(FLYLEAF_PLUGIN_ID),
+]);
+const appearance = readAppearance(storedAppearance);
+if (Astro.cache?.enabled) Astro.cache.set(settings.cacheHint);
+const { siteTitle } = resolveBlogSiteIdentity(settings.data);
+const seo = getSeoMeta(page, {
+	siteTitle,
+	siteUrl: publicSiteOrigin(Astro, settings.data),
+	path: Astro.url.pathname.replace(/\/$/, ""),
+});
+---
+
+<Base
+	appearance={appearance}
+	title={seo.title}
+	pageTitle={seo.ogTitle}
+	description={seo.description}
+	canonical={seo.canonical}
+	robots={seo.robots}
+	content={{ collection: "pages", id: page.data.id, slug }}
+>
+	<div class="container" data-reading-preset={appearance.readingPreset}>
+		<article class="static-page">
+			<header class="page-head">
+				<h1 class="page-head__title" {...page.edit.title}>
+					{page.data.title}
+				</h1>
+			</header>
+
+			<div class="prose" {...page.edit.content}>
+				<PortableText value={page.data.content} components={{ type: { code: HighlightedCode, embed: VideoEmbed } }} />
+			</div>
+		</article>
+	</div>
+</Base>
+
+<style>
+	.static-page {
+		max-width: var(--content-width);
+	}
+</style>

@@ -1,0 +1,847 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"defaultLocale": "en",
+	"meta": {
+		"name": "Flyleaf",
+		"description": "An EmDash theme for blogs and portfolios",
+		"author": "Flyleaf"
+	},
+	"settings": {
+		"title": "Flyleaf",
+		"tagline": "Essays on reading, writing, and building for the web."
+	},
+	"collections": [
+		{
+			"slug": "friends",
+			"label": "Blogroll",
+			"labelSingular": "Blogroll entry",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Site name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "website",
+					"label": "Website",
+					"type": "url",
+					"required": true
+				},
+				{
+					"slug": "summary",
+					"label": "Description",
+					"type": "text"
+				},
+				{
+					"slug": "icon",
+					"label": "Site icon",
+					"type": "image"
+				}
+			]
+		},
+		{
+			"slug": "posts",
+			"label": "Posts",
+			"labelSingular": "Post",
+			"urlPattern": "/posts/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"commentsEnabled": true,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "Cover image",
+					"type": "image"
+				},
+				{
+					"slug": "show_home_thumbnail",
+					"label": "Show cover thumbnail on the homepage",
+					"type": "boolean"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "Excerpt",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "series",
+					"label": "Series",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "Pages",
+			"labelSingular": "Page",
+			"urlPattern": "/pages/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Page title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "flyleaf_template",
+					"label": "Page template",
+					"type": "select",
+					"defaultValue": "Standard page",
+					"validation": {
+						"options": [
+							"Standard page",
+							"Archive",
+							"Series",
+							"Projects",
+							"Blogroll",
+							"RSS"
+						]
+					}
+				},
+				{
+					"slug": "content",
+					"label": "Page content",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "projects",
+			"label": "Projects",
+			"labelSingular": "Project",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Project name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "icon",
+					"label": "Project icon",
+					"type": "image"
+				},
+				{
+					"slug": "summary",
+					"label": "Description",
+					"type": "text",
+					"required": true
+				},
+				{
+					"slug": "github_url",
+					"label": "GitHub URL",
+					"type": "url"
+				}
+			]
+		},
+		{
+			"slug": "series",
+			"label": "Series",
+			"labelSingular": "Series",
+			"urlPattern": "/series/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "Description",
+					"type": "text"
+				},
+				{
+					"slug": "articles",
+					"label": "Posts in this series",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		}
+	],
+	"relations": [
+		{
+			"slug": "flyleaf_series_articles",
+			"parentCollection": "series",
+			"childCollection": "posts",
+			"parentLabel": "Series",
+			"parentLabelSingular": "Series",
+			"childLabel": "Posts in this series",
+			"maxParentsPerChild": 1
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "Categories",
+			"labelSingular": "Category",
+			"hierarchical": true,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "engineering",
+					"label": "Engineering"
+				},
+				{
+					"slug": "design",
+					"label": "Design"
+				},
+				{
+					"slug": "essays",
+					"label": "Essays"
+				}
+			]
+		},
+		{
+			"name": "tag",
+			"label": "Tags",
+			"labelSingular": "Tag",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "craft",
+					"label": "Software craft"
+				},
+				{
+					"slug": "typography",
+					"label": "Typography"
+				},
+				{
+					"slug": "minimalism",
+					"label": "Minimalism"
+				},
+				{
+					"slug": "cloudflare",
+					"label": "Edge computing"
+				},
+				{
+					"slug": "astro",
+					"label": "Astro"
+				},
+				{
+					"slug": "notes",
+					"label": "Reading notes"
+				}
+			]
+		}
+	],
+	"bylines": [
+		{
+			"id": "demo-author",
+			"slug": "demo-author",
+			"displayName": "Alex Reed"
+		}
+	],
+	"menus": [
+		{
+			"name": "blogroll",
+			"label": "Blogroll",
+			"items": []
+		},
+		{
+			"name": "primary",
+			"label": "Main navigation",
+			"items": [
+				{
+					"type": "custom",
+					"label": "Home",
+					"url": "/"
+				},
+				{
+					"type": "custom",
+					"label": "Posts",
+					"url": "/posts"
+				},
+				{
+					"type": "custom",
+					"label": "Series",
+					"url": "/series"
+				},
+				{
+					"type": "custom",
+					"label": "Projects",
+					"url": "/projects"
+				},
+				{
+					"type": "page",
+					"label": "Tools",
+					"ref": "uses"
+				},
+				{
+					"type": "page",
+					"label": "About",
+					"ref": "about"
+				}
+			]
+		},
+		{
+			"name": "footer",
+			"label": "Footer links",
+			"items": [
+				{
+					"type": "custom",
+					"label": "Blogroll",
+					"url": "/links"
+				},
+				{
+					"type": "custom",
+					"label": "RSS",
+					"url": "/rss.xml"
+				}
+			]
+		}
+	],
+	"content": {
+		"posts": [
+			{
+				"id": "typography-demo",
+				"slug": "typography-demo",
+				"status": "published",
+				"bylines": [
+					{
+						"byline": "demo-author"
+					}
+				],
+				"data": {
+					"title": "Leave room for the next paragraph",
+					"excerpt": "A few small choices in type and spacing make a long article easier to read and easier to return to.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "opening",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "opening-1",
+									"text": "On my phone, I can read three paragraphs while I wait for the kettle. When I come back five minutes later, I want to pick up the sentence I left. Line length and paragraph spacing help me find that spot, especially when the article has no pictures to mark the way."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "measure",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "measure-1",
+									"text": "Set the measure with a real paragraph"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "first-draft",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "first-draft-1",
+									"text": "I start with a paragraph from a draft. I look for a sentence with a date, a long name, and a short "
+								},
+								{
+									"_type": "span",
+									"_key": "first-draft-2",
+									"text": "aside",
+									"marks": [
+										"em"
+									]
+								},
+								{
+									"_type": "span",
+									"_key": "first-draft-3",
+									"text": ". Those small variations reveal more about the page than a perfectly even block of placeholder text. They also tell me whether the spaces around words feel generous enough."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "desktop",
+							"style": "h3",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "desktop-1",
+									"text": "Read a few lines at your usual distance"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "line-return",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "line-return-1",
+									"text": "When a line of small text gets too long, finding the beginning of the next line takes effort. I narrow the text column a little and read the same passage aloud. If I keep my place through a whole paragraph without looking back, the width is usually close."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "phone",
+							"style": "h3",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "phone-1",
+									"text": "Check where the line breaks on a phone"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "phone-read",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "phone-read-1",
+									"text": "Open the page one-handed and read past the first heading. A long word or an inline code sample can still break a narrow layout. I like to test a paragraph with both, then check that links stay easy to tap and the title can wrap across several lines."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "spacing",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "spacing-1",
+									"text": "Give headings room to mark a change"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "heading-space",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "heading-space-1",
+									"text": "I leave a little more space above a heading than below it. The heading then reads as part of the section it introduces. A slightly heavier weight makes it legible at a glance, which is helpful when the reader skips straight to a question from the table of contents."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "reminder",
+							"style": "blockquote",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "reminder-1",
+									"text": "Read one uninterrupted paragraph before adjusting the layout again."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "css-intro",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "css-intro-1",
+									"text": "This small rule is a starting point. The first thing I adjust after trying it is the measure, the width of the lines."
+								}
+							]
+						},
+						{
+							"_type": "code",
+							"_key": "css",
+							"filename": "reading.css",
+							"language": "css",
+							"code": ".article-body {\n  max-inline-size: 68ch;\n  font-size: 1.125rem;\n  line-height: 1.7;\n}"
+						},
+						{
+							"_type": "block",
+							"_key": "return",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "return-1",
+									"text": "Come back to the first draft"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "return-text",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "return-text-1",
+									"text": "A day later, I read the page in the evening with the screen turned down. I check the links, the code labels, and the date, since those are easy to miss when I work in daylight. Then I ask a friend to find one section without telling them its heading. Their first click often tells me where a label could be clearer."
+								}
+							]
+						}
+					]
+				},
+				"taxonomies": {
+					"category": [
+						"design"
+					],
+					"tag": [
+						"typography"
+					]
+				}
+			},
+			{
+				"id": "code-reading-demo",
+				"slug": "code-reading-demo",
+				"status": "published",
+				"data": {
+					"title": "Writing code examples people can reuse",
+					"excerpt": "Put the smallest complete example beside the explanation. Give the reader an easy way to find the rest.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "opening",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "opening-1",
+									"text": "The code I copy from a blog post tends to be short enough to read before I paste it. A file name gives me a place to start, and one sentence about the expected result tells me whether I got it right."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "example",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "example-1",
+									"text": "Show the result first"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "example-text",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "example-text-1",
+									"text": "This formatter produces the same short date on any host. Making the time zone explicit also gives a reader one obvious place to change it for their site."
+								}
+							]
+						},
+						{
+							"_type": "code",
+							"_key": "date-code",
+							"filename": "format-date.js",
+							"language": "javascript",
+							"code": "const formatter = new Intl.DateTimeFormat(\"en\", {\n  dateStyle: \"medium\",\n  timeZone: \"UTC\",\n});\n\nformatter.format(new Date(\"2026-11-25T09:00:00Z\"));"
+						},
+						{
+							"_type": "block",
+							"_key": "details",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "details-1",
+									"text": "Put the extra cases nearby"
+								}
+							]
+						},
+						{
+							"_type": "flyleafDisclosure",
+							"_key": "example-disclosure",
+							"title": "What to check before publishing",
+							"markdown": "- Try the sample in a new project.\n- Test it with a date near midnight in your time zone.\n- Verify that the displayed date matches the example in the text."
+						},
+						{
+							"_type": "block",
+							"_key": "related",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "related-1",
+									"text": "Keep the whole page easy to scan"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "related-text",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "related-text-1",
+									"text": "A useful example should be easy to find again. The same spacing and heading hierarchy that work for prose help readers locate the right code block in a long article."
+								}
+							]
+						},
+						{
+							"_type": "flyleafArticleReference",
+							"_key": "related-reading",
+							"id": "$ref:typography-demo"
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "demo-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"engineering"
+					],
+					"tag": [
+						"craft",
+						"astro"
+					]
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "flyleaf-archive",
+				"slug": "flyleaf-archive",
+				"status": "published",
+				"data": {
+					"title": "Archive",
+					"flyleaf_template": "Archive"
+				}
+			},
+			{
+				"id": "flyleaf-series",
+				"slug": "flyleaf-series",
+				"status": "published",
+				"data": {
+					"title": "Series",
+					"flyleaf_template": "Series"
+				}
+			},
+			{
+				"id": "flyleaf-projects",
+				"slug": "flyleaf-projects",
+				"status": "published",
+				"data": {
+					"title": "Projects",
+					"flyleaf_template": "Projects"
+				}
+			},
+			{
+				"id": "flyleaf-links",
+				"slug": "flyleaf-links",
+				"status": "published",
+				"data": {
+					"title": "Blogroll",
+					"flyleaf_template": "Blogroll"
+				}
+			},
+			{
+				"id": "flyleaf-rss",
+				"slug": "flyleaf-rss",
+				"status": "published",
+				"data": {
+					"title": "RSS",
+					"flyleaf_template": "RSS"
+				}
+			},
+			{
+				"id": "about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "About",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "about",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "about-1",
+									"text": "I’m Alex, and I write here about what makes the web pleasant to read and maintain. The articles begin with small changes to real pages, then follow what happens when readers try them."
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "uses",
+				"slug": "uses",
+				"status": "published",
+				"data": {
+					"title": "Writing and development tools",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "uses",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "uses-1",
+									"text": "The tools I reach for when drafting and testing a post."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "writing",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "writing-1",
+									"text": "Writing"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "writing-tools",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "writing-tools-1",
+									"text": "A plain text editor, a notebook for outlines, and the EmDash editor for a final read before publishing."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "checking",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "checking-1",
+									"text": "Checking a page"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "checking-tools",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "checking-tools-1",
+									"text": "A small phone for testing the layout and browser developer tools for inspecting font requests and line breaks."
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"projects": [
+			{
+				"id": "field-notes",
+				"slug": "field-notes",
+				"status": "published",
+				"data": {
+					"title": "Flyleaf",
+					"summary": "A blog theme for EmDash and Astro, with reading layouts, series navigation, portfolios, and reader interactions."
+				}
+			}
+		],
+		"series": [
+			{
+				"id": "readable-blog",
+				"slug": "readable-blog",
+				"status": "published",
+				"data": {
+					"title": "Designing for reading",
+					"excerpt": "Two practical chapters on making articles and code examples easier to follow.",
+					"articles": [
+						"$ref:typography-demo",
+						"$ref:code-reading-demo"
+					]
+				}
+			}
+		],
+		"friends": [
+			{
+				"id": "emdash",
+				"slug": "emdash",
+				"status": "published",
+				"data": {
+					"title": "EmDash Docs",
+					"website": "https://docs.emdashcms.com/",
+					"summary": "Guides to writing, managing, and publishing with EmDash."
+				}
+			}
+		]
+	}
+}

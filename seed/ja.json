@@ -1,0 +1,617 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"defaultLocale": "ja",
+	"meta": {
+		"name": "Flyleaf",
+		"description": "長文と作品集のための EmDash テーマ",
+		"author": "Flyleaf"
+	},
+	"settings": {
+		"title": "Flyleaf",
+		"tagline": "考えたこと、経験、制作物の記録。"
+	},
+	"collections": [
+		{
+			"slug": "friends",
+			"label": "ブログリンク",
+			"labelSingular": "リンク",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "サイト名",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "website",
+					"label": "URL",
+					"type": "url",
+					"required": true
+				},
+				{
+					"slug": "summary",
+					"label": "紹介文",
+					"type": "text"
+				},
+				{
+					"slug": "icon",
+					"label": "サイトアイコン",
+					"type": "image"
+				}
+			]
+		},
+		{
+			"slug": "posts",
+			"label": "すべての記事",
+			"labelSingular": "記事",
+			"urlPattern": "/posts/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"commentsEnabled": true,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "タイトル",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "アイキャッチ画像（任意）",
+					"type": "image"
+				},
+				{
+					"slug": "show_home_thumbnail",
+					"label": "ホームにカバー画像のサムネイルを表示",
+					"type": "boolean"
+				},
+				{
+					"slug": "content",
+					"label": "本文",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "抜粋",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "series",
+					"label": "所属する連載",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "固定ページ",
+			"labelSingular": "页面",
+			"urlPattern": "/pages/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "ページのタイトル",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "flyleaf_template",
+					"label": "ページテンプレート",
+					"type": "select",
+					"defaultValue": "通常ページ",
+					"validation": {
+						"options": [
+							"通常ページ",
+							"記事一覧",
+							"連載",
+							"作品集",
+							"ブログリンク",
+							"RSS"
+						]
+					}
+				},
+				{
+					"slug": "content",
+					"label": "ページ本文",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "projects",
+			"label": "作品集",
+			"labelSingular": "作品",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "作品名",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "icon",
+					"label": "作品アイコン",
+					"type": "image"
+				},
+				{
+					"slug": "summary",
+					"label": "概要",
+					"type": "text",
+					"required": true
+				},
+				{
+					"slug": "github_url",
+					"label": "GitHub リンク",
+					"type": "url"
+				}
+			]
+		},
+		{
+			"slug": "series",
+			"label": "連載",
+			"labelSingular": "連載",
+			"urlPattern": "/series/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "タイトル",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "連載の概要",
+					"type": "text"
+				},
+				{
+					"slug": "articles",
+					"label": "連載記事（掲載順）",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		}
+	],
+	"relations": [
+		{
+			"slug": "flyleaf_series_articles",
+			"parentCollection": "series",
+			"childCollection": "posts",
+			"parentLabel": "連載",
+			"parentLabelSingular": "連載",
+			"childLabel": "連載記事（掲載順）",
+			"maxParentsPerChild": 1
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "カテゴリー",
+			"labelSingular": "カテゴリー",
+			"hierarchical": true,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "engineering",
+					"label": "開発と設計"
+				},
+				{
+					"slug": "design",
+					"label": "デザインと組版"
+				},
+				{
+					"slug": "essays",
+					"label": "随筆とノート"
+				}
+			]
+		},
+		{
+			"name": "tag",
+			"label": "タグ",
+			"labelSingular": "タグ",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "craft",
+					"label": "ソフトウェア開発"
+				},
+				{
+					"slug": "typography",
+					"label": "組版"
+				},
+				{
+					"slug": "minimalism",
+					"label": "ミニマルデザイン"
+				},
+				{
+					"slug": "cloudflare",
+					"label": "エッジコンピューティング"
+				},
+				{
+					"slug": "astro",
+					"label": "Astro"
+				},
+				{
+					"slug": "notes",
+					"label": "読書ノート"
+				}
+			]
+		}
+	],
+	"bylines": [
+		{
+			"id": "demo-author",
+			"slug": "demo-author",
+			"displayName": "サンプル著者"
+		}
+	],
+	"menus": [
+		{
+			"name": "blogroll",
+			"label": "ブログリンク",
+			"items": []
+		},
+		{
+			"name": "primary",
+			"label": "メインナビゲーション",
+			"items": [
+				{
+					"type": "custom",
+					"label": "ホーム",
+					"url": "/"
+				},
+				{
+					"type": "custom",
+					"label": "すべての記事",
+					"url": "/posts"
+				},
+				{
+					"type": "custom",
+					"label": "連載",
+					"url": "/series"
+				},
+				{
+					"type": "custom",
+					"label": "作品集",
+					"url": "/projects"
+				},
+				{
+					"type": "page",
+					"label": "ツール",
+					"ref": "uses"
+				},
+				{
+					"type": "page",
+					"label": "このサイトについて",
+					"ref": "about"
+				}
+			]
+		},
+		{
+			"name": "footer",
+			"label": "フッターメニュー",
+			"items": [
+				{
+					"type": "custom",
+					"label": "ブログリンク",
+					"url": "/links"
+				},
+				{
+					"type": "custom",
+					"label": "RSS",
+					"url": "/rss.xml"
+				}
+			]
+		}
+	],
+	"content": {
+		"posts": [
+			{
+				"id": "typography-demo",
+				"slug": "typography-demo",
+				"status": "published",
+				"bylines": [
+					{
+						"byline": "demo-author"
+					}
+				],
+				"data": {
+					"title": "文章に余白をつくる",
+					"excerpt": "余白があると考えの区切りが見え、次の段落へ自然に進めます。",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "opening",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "opening-text",
+									"text": "余白があると考えの区切りが見え、次の段落へ自然に進めます。"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "spacing",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "spacing-text",
+									"text": "まず行間を整え、スマートフォンで一行の長さを確認します。"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "intro",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "intro-text",
+									"text": "長文の読みやすさを調整する CSS の例です。"
+								}
+							]
+						},
+						{
+							"_type": "code",
+							"_key": "css",
+							"filename": "reading.css",
+							"language": "css",
+							"code": ".prose {\n  font-size: 1.125rem;\n  line-height: 1.75;\n}"
+						}
+					]
+				},
+				"taxonomies": {
+					"category": [
+						"design"
+					],
+					"tag": [
+						"typography"
+					]
+				}
+			},
+			{
+				"id": "code-reading-demo",
+				"slug": "code-reading-demo",
+				"status": "published",
+				"data": {
+					"title": "コード例を読みやすくする",
+					"excerpt": "技術記事では、要点が伝わる短い例を本文に置き、補足の設定は折りたたみにまとめます。",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "code-demo-intro",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-intro-text",
+									"text": "技術記事では、要点が伝わる短い例を本文に置き、補足の設定は折りたたみにまとめます。",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-first",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-first-text",
+									"text": "動く例を先に示す",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "flyleafDisclosure",
+							"_key": "example-disclosure",
+							"title": "文字組みの設定例",
+							"markdown": "読みやすさを測るため、まず実際の文章を一段落用意します。\n\n- 和文と欧文の混植を確認する\n  - 数字と記号の前後の間隔を見る\n- スマートフォンでも読む\n\n> 実際の文章で調整を確かめます。\n\n```css\n.prose {\n  line-height: 1.78;\n}\n```"
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-second",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-second-text",
+									"text": "そのまま使える例を一つ残す",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-copy",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-copy-text",
+									"text": "読者が自分の環境で試せる情報を添え、追加の設定は本文の後に置きます。",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "flyleafArticleReference",
+							"_key": "related-reading",
+							"id": "$ref:typography-demo"
+						}
+					]
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "flyleaf-archive",
+				"slug": "flyleaf-archive",
+				"status": "published",
+				"data": {
+					"title": "記事一覧",
+					"flyleaf_template": "記事一覧"
+				}
+			},
+			{
+				"id": "flyleaf-series",
+				"slug": "flyleaf-series",
+				"status": "published",
+				"data": {
+					"title": "連載",
+					"flyleaf_template": "連載"
+				}
+			},
+			{
+				"id": "flyleaf-projects",
+				"slug": "flyleaf-projects",
+				"status": "published",
+				"data": {
+					"title": "作品集",
+					"flyleaf_template": "作品集"
+				}
+			},
+			{
+				"id": "flyleaf-links",
+				"slug": "flyleaf-links",
+				"status": "published",
+				"data": {
+					"title": "ブログリンク",
+					"flyleaf_template": "ブログリンク"
+				}
+			},
+			{
+				"id": "flyleaf-rss",
+				"slug": "flyleaf-rss",
+				"status": "published",
+				"data": {
+					"title": "RSS",
+					"flyleaf_template": "RSS"
+				}
+			},
+			{
+				"id": "about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "このサイトについて",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "about",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "about-text",
+									"text": "これはサンプルページです。管理画面でご自身の紹介文に差し替えられます。"
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "uses",
+				"slug": "uses",
+				"status": "published",
+				"data": {
+					"title": "執筆と開発のツール",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "uses",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "uses-text",
+									"text": "日々の道具は、よく使うものだけを記録すると見直しやすくなります。"
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"projects": [
+			{
+				"id": "field-notes",
+				"slug": "field-notes",
+				"status": "published",
+				"data": {
+					"title": "Flyleaf",
+					"summary": "EmDash と Astro 向けのブログテーマ。記事の組版、シリーズ案内、作品集、読者との交流に対応します。"
+				}
+			}
+		],
+		"series": [
+			{
+				"id": "readable-blog",
+				"slug": "readable-blog",
+				"status": "published",
+				"data": {
+					"title": "読みやすいブログの設計",
+					"excerpt": "文字組みからコード例まで、文章を読みやすくする工夫をまとめました。",
+					"articles": [
+						"$ref:typography-demo",
+						"$ref:code-reading-demo"
+					]
+				}
+			}
+		]
+	}
+}

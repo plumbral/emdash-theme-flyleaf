@@ -1,0 +1,259 @@
+---
+import { getCollectionInfo, getComments } from "emdash";
+import { CommentForm } from "emdash/ui/comments";
+import CommentEntry from "./CommentEntry.astro";
+import CommentTools from "./CommentTools.astro";
+import CommentSketchViewer from "./CommentSketchViewer.astro";
+import { getSiteLocale, t } from "../utils/locale";
+
+interface Props {
+	contentId: string;
+	enableCommentSketch: boolean;
+	enableCommentReplies: boolean;
+	timeZone: string;
+}
+
+const { contentId, enableCommentSketch, enableCommentReplies, timeZone } = Astro.props;
+const enabled = (await getCollectionInfo("posts"))?.commentsEnabled;
+const { items, total } = enabled
+	? await getComments({ collection: "posts", contentId, threaded: true })
+	: { items: [], total: 0 };
+const locale = getSiteLocale();
+const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
+const formatDate = (value: string) => {
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? value : dateFormat.format(date);
+};
+---
+
+{enabled && <section class="discussion" aria-labelledby="comments-heading"
+	data-comment-replies={enableCommentReplies ? "" : undefined}>
+	<header class="discussion__header">
+		<h2 id="comments-heading">{t("comments")}</h2>
+		{total > 0 && <span>{t("commentsCount", { n: total })}</span>}
+	</header>
+
+	{items.length > 0 ? (
+		<ol class="discussion__threads">
+			{items.map((comment) => (
+				<li class="discussion__thread">
+					<CommentEntry comment={comment} date={formatDate(comment.createdAt)} canReply={enableCommentReplies} />
+					{comment.replies?.length ? (
+						<ol class="discussion__replies">
+							{comment.replies.map((reply) => (
+								<li><CommentEntry comment={reply} date={formatDate(reply.createdAt)} reply /></li>
+							))}
+						</ol>
+					) : null}
+				</li>
+			))}
+		</ol>
+	) : <p class="discussion__empty">{t("noComments")}</p>}
+
+	<section id="comment-composer" class="discussion__composer" aria-labelledby="comment-form-heading">
+		<header class="discussion__composer-header">
+			<div>
+				<h3 id="comment-form-heading" tabindex={enableCommentReplies ? -1 : undefined}>{t("leaveComment")}</h3>
+				<p>{t("commentAvatarHint")}</p>
+			</div>
+			{enableCommentReplies && (
+				<button type="button" class="discussion__cancel-reply" data-cancel-reply hidden>{t("cancelReply")}</button>
+			)}
+		</header>
+		<CommentForm
+			collection="posts"
+			contentId={contentId}
+			labels={{
+				name: t("name"), email: t("email"), comment: t("writeComment"),
+				submit: t("submit"), submitting: t("submitting"), published: t("published"),
+				pending: t("pending"), error: t("error"), networkError: t("networkError"),
+			}}
+		/>
+		{enableCommentSketch && <CommentTools />}
+	</section>
+	<CommentSketchViewer />
+</section>}
+
+<script>
+	const discussion = document.querySelector<HTMLElement>("[data-comment-replies]");
+	const form = discussion?.querySelector<HTMLFormElement>("form[data-ec-comment-form]");
+	const heading = discussion?.querySelector<HTMLElement>("#comment-form-heading");
+	const cancel = discussion?.querySelector<HTMLButtonElement>("[data-cancel-reply]");
+	const submit = form?.querySelector<HTMLButtonElement>(".ec-comment-form-submit");
+	const status = form?.querySelector<HTMLElement>(".ec-comment-form-status");
+
+	if (discussion && form && heading && cancel && submit && status) {
+		const originalTitle = heading.textContent;
+		let target: string | undefined;
+
+		const selectReply = (button?: HTMLButtonElement) => {
+			target = button?.dataset.commentReply;
+			heading.textContent = button?.dataset.replyTitle ?? originalTitle;
+			cancel.hidden = !target;
+		};
+
+		for (const button of discussion.querySelectorAll<HTMLButtonElement>("[data-comment-reply]")) {
+			button.hidden = false;
+			button.addEventListener("click", () => {
+				if (submit.disabled) return;
+				selectReply(button);
+				heading.focus();
+			});
+		}
+
+		cancel.addEventListener("click", () => {
+			if (submit.disabled) return;
+			selectReply();
+			heading.focus();
+		});
+
+		form.addEventListener("formdata", (event) => {
+			if (target) event.formData.set("parentId", target);
+		});
+
+		new MutationObserver(() => {
+			if (!target || !status.classList.contains("ec-comment-form-success")) return;
+			const restoreFocus = document.activeElement === cancel;
+			selectReply();
+			if (restoreFocus) heading.focus();
+		}).observe(status, { attributes: true, attributeFilter: ["class"] });
+	}
+</script>
+
+<style>
+	.discussion {
+		margin-block-start: 3.25rem;
+		padding-block-start: 1.6rem;
+		border-block-start: 1px solid var(--color-border);
+	}
+	.discussion__header {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: .35rem 1rem;
+		margin-block-end: .65rem;
+	}
+	.discussion__header h2 {
+		font-size: 1.3rem;
+		scroll-margin-block-start: 1rem;
+	}
+	.discussion__header span,
+	.discussion__empty,
+	.discussion__composer header p {
+		font-size: .875rem;
+		color: var(--color-muted);
+	}
+	.discussion__empty { padding-block: .65rem; }
+	.discussion__threads,
+	.discussion__replies {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.discussion__thread { padding-block: 1.05rem; }
+	.discussion__thread + .discussion__thread {
+		border-block-start: 1px solid var(--color-border);
+	}
+	.discussion__replies {
+		display: grid;
+		gap: .8rem;
+		margin: .9rem 0 .1rem clamp(.8rem, 3vw, 1.35rem);
+		padding-inline-start: clamp(.75rem, 2.5vw, 1.15rem);
+		border-inline-start: 1px solid var(--color-border-strong);
+	}
+	.discussion__composer {
+		margin-block-start: 1.45rem;
+		padding: clamp(.9rem, 3vw, 1.35rem);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-surface);
+	}
+	.discussion__composer-header {
+		display: flex;
+		align-items: start;
+		justify-content: space-between;
+		gap: .75rem;
+		overflow-wrap: anywhere;
+	}
+	.discussion__composer h3 {
+		font-size: 1.08rem;
+		margin-block-end: .2rem;
+		scroll-margin-block-start: 1rem;
+	}
+	.discussion__composer header p { line-height: 1.55; }
+	.discussion__cancel-reply {
+		flex: none;
+		min-block-size: 1.9rem;
+		padding: 0 .6rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		background: var(--color-bg);
+		color: var(--color-muted);
+		font: inherit;
+		font-size: .78rem;
+		cursor: pointer;
+	}
+	.discussion__cancel-reply:is(:hover, :focus-visible) { color: var(--color-brand); }
+	.discussion__composer :global(.ec-comment-form) {
+		margin: .95rem 0 0;
+		--ec-form-gap: .8rem;
+		--ec-form-user-bg: var(--color-bg);
+		--ec-form-user-bg-dark: var(--color-bg);
+		--ec-form-user-border: var(--color-border);
+		--ec-form-user-border-dark: var(--color-border);
+	}
+	.discussion__composer :global(.ec-comment-user-info) {
+		flex-wrap: wrap;
+		overflow-wrap: anywhere;
+	}
+	.discussion__composer :global(.ec-comment-form-fields) {
+		gap: .85rem;
+	}
+	.discussion__composer :global(.ec-comment-form-field span) {
+		font-size: .875rem;
+		font-weight: 500;
+		color: var(--color-text-secondary);
+	}
+	.discussion__composer :global(.ec-comment-form-field :is(input, textarea)) {
+		width: 100%;
+		min-width: 0;
+		padding: .55rem .7rem;
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius);
+		background: var(--color-bg);
+		color: var(--color-text);
+		font: inherit;
+		font-size: 1rem;
+		line-height: 1.55;
+		transition: border-color var(--transition-fast);
+	}
+	.discussion__composer :global(.ec-comment-form-field input) { min-height: 2.6rem; }
+	.discussion__composer :global(.ec-comment-form-field textarea) { min-height: 5.7rem; }
+	.discussion__composer :global(.ec-comment-form-field :is(input, textarea):focus) {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 1px;
+	}
+	.discussion__composer :global(.ec-comment-form-submit) {
+		display: block;
+		margin-inline-start: auto;
+		min-height: 2.75rem;
+		padding: .4rem 1rem;
+		border-radius: var(--radius);
+		background: var(--color-brand-solid);
+		color: var(--color-on-brand);
+		font-size: .9rem;
+		transition: background-color var(--transition-fast);
+	}
+	.discussion__composer :global(.ec-comment-form-submit:hover:not(:disabled)) {
+		background: var(--color-brand-solid-hover);
+	}
+	.discussion__composer :global(.ec-comment-form-submit:focus-visible) {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 3px;
+	}
+	.discussion__composer :global(.ec-comment-form-status:empty) { display: none; }
+	@media (max-width: 540px) {
+		.discussion__composer :global(.ec-comment-form-fields) { grid-template-columns: 1fr; }
+	}
+</style>

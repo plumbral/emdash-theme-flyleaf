@@ -1,0 +1,276 @@
+---
+import { t } from "../utils/locale";
+import { FLYLEAF_PLUGIN_ID } from "../flyleaf/appearance";
+import { articleReactions } from "../flyleaf/reactions";
+
+interface Props { articleId: string }
+const { articleId } = Astro.props;
+---
+
+<section id="article-reactions" class="article-reactions" aria-label={t("articleReactions")} data-article-reactions
+	data-article={articleId} data-endpoint={`/_emdash/api/plugins/${FLYLEAF_PLUGIN_ID}/reactions`}
+	data-error={t("reactionError")} data-limited={t("reactionLimited")} hidden>
+	<div class="article-reactions__bar">
+		{articleReactions.map(({ id, emoji, label }) => (
+			<button type="button" class="article-reactions__pill" data-reaction={id} data-reaction-label={t(label)} aria-label={t(label)} aria-pressed="false" hidden>
+				<span aria-hidden="true">{emoji}</span><span data-reaction-count>0</span>
+			</button>
+		))}
+		<div class="article-reactions__control">
+			<button type="button" class="article-reactions__add" data-reactions-toggle aria-expanded="false"
+				aria-label={t("addReaction")} title={t("addReaction")} aria-controls="article-reaction-picker">
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+					stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M20 12a8 8 0 1 1-8-8m6 1v6m-3-3h6M8 13.5a4 4 0 0 0 6.5 1.2M9 10h.01m4 0h.01" />
+				</svg>
+			</button>
+			<div class="article-reactions__picker" id="article-reaction-picker" data-reactions-picker hidden>
+				{articleReactions.map(({ id, emoji, label }) => (
+					<button type="button" data-reaction={id} aria-label={t(label)} title={t(label)} aria-pressed="false">{emoji}</button>
+				))}
+			</div>
+		</div>
+	</div>
+	<p class="article-reactions__status" role="status" data-reactions-status></p>
+</section>
+
+<script>
+	import { isReactionId, type ReactionId } from "../flyleaf/reactions";
+
+	const tokenKey = "flyleaf:reaction-token";
+	function readToken() {
+		try {
+			return localStorage.getItem(tokenKey) ?? undefined;
+		} catch {
+			return undefined;
+		}
+	}
+
+	for (const root of document.querySelectorAll<HTMLElement>("[data-article-reactions]")) {
+		const toggle = root.querySelector<HTMLButtonElement>("[data-reactions-toggle]");
+		const picker = root.querySelector<HTMLElement>("[data-reactions-picker]");
+		const status = root.querySelector<HTMLElement>("[data-reactions-status]");
+		const { article, endpoint } = root.dataset;
+		if (!toggle || !picker || !status || !article || !endpoint) continue;
+
+		let token = readToken();
+		const buttons = [...root.querySelectorAll<HTMLButtonElement>("button[data-reaction]")];
+		let selected: ReactionId | null = null;
+		let loading = false;
+
+		const setPicker = (open: boolean) => {
+			picker.hidden = !open;
+			toggle.setAttribute("aria-expanded", String(open));
+		};
+
+		const request = async (emoji?: ReactionId | null, renewed = false): Promise<boolean> => {
+			if (loading) return false;
+			loading = true;
+			root.setAttribute("aria-busy", "true");
+			status.textContent = "";
+			try {
+				const res = await fetch(endpoint, {
+					method: "POST",
+					headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
+					body: JSON.stringify({ article, token, emoji }),
+				});
+				if (res.status === 429) {
+					status.textContent = root.dataset.limited ?? "";
+					return false;
+				}
+				const { data } = (await res.json()) as {
+					data?: {
+						available: boolean; selected?: unknown; counts?: Partial<Record<ReactionId, number>>;
+						token?: string; retryAfter?: number; renew?: boolean;
+					};
+				};
+				if (!res.ok || !data) throw new Error("Reaction request failed");
+				if (!data.available) {
+					root.hidden = true;
+					return false;
+				}
+				if (data.retryAfter) {
+					status.textContent = root.dataset.limited ?? "";
+					return false;
+				}
+				if (data.renew && !renewed) {
+					token = undefined;
+					loading = false;
+					return await request(undefined, true) && await request(emoji, true);
+				}
+				if (data.token) {
+					token = data.token;
+					try { localStorage.setItem(tokenKey, token); } catch {}
+				}
+
+				selected = isReactionId(data.selected) ? data.selected : null;
+				for (const button of buttons) {
+					const id = button.dataset.reaction;
+					button.setAttribute("aria-pressed", String(id === selected));
+					const count = button.querySelector("[data-reaction-count]");
+					if (count && isReactionId(id)) {
+						const total = Number(data.counts?.[id]) || 0;
+						count.textContent = String(total);
+						button.setAttribute("aria-label", (button.dataset.reactionLabel ?? "") + " " + total);
+						button.hidden = total < 1;
+					}
+				}
+				root.hidden = false;
+				return true;
+			} catch {
+				root.hidden = false;
+				status.textContent = root.dataset.error ?? "";
+				return false;
+			} finally {
+				loading = false;
+				root.removeAttribute("aria-busy");
+			}
+		};
+
+		toggle.addEventListener("click", async () => {
+			if (!token && !await request()) return;
+			const open = Boolean(picker.hidden);
+			setPicker(open);
+			if (open) picker.querySelector("button")?.focus();
+		});
+		document.addEventListener("pointerdown", (event) => {
+			if (event.target instanceof Node && !root.contains(event.target)) setPicker(false);
+		});
+		root.addEventListener("keydown", (event) => {
+			if (event.key !== "Escape" || picker.hidden) return;
+			setPicker(false);
+			toggle.focus();
+		});
+		for (const button of buttons) {
+			button.addEventListener("click", () => {
+				const id = button.dataset.reaction;
+				if (!isReactionId(id) || loading) return;
+				if (picker.contains(button)) toggle.focus();
+				setPicker(false);
+				void request(selected === id ? null : id);
+			});
+		}
+		root.hidden = false;
+		if (location.hash === "#article-reactions" || typeof IntersectionObserver !== "function") {
+			if (location.hash === "#article-reactions") root.scrollIntoView();
+			void request();
+		} else {
+			const observer = new IntersectionObserver(([entry]) => {
+				if (!entry.isIntersecting) return;
+				observer.disconnect();
+				void request();
+			}, { rootMargin: "200px" });
+			observer.observe(root);
+		}
+	}
+</script>
+
+<style>
+	.article-reactions {
+		margin-block-start: clamp(1.8rem, 6vw, 3rem);
+		scroll-margin-block-start: 1rem;
+	}
+
+	.article-reactions__bar {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .4rem;
+	}
+
+	.article-reactions__pill,
+	.article-reactions__add,
+	.article-reactions__picker button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 2.25rem;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		background: var(--color-surface);
+		color: var(--color-muted);
+		font: inherit;
+		cursor: pointer;
+		transition: background-color var(--transition-fast), border-color var(--transition-fast);
+	}
+
+	.article-reactions__pill[hidden] { display: none; }
+
+	.article-reactions__pill {
+		gap: .35rem;
+		padding-inline: .65rem;
+		font-size: .9rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.article-reactions button:is(:hover, [aria-pressed="true"]) {
+		border-color: color-mix(in srgb, var(--color-brand) 32%, var(--color-border));
+		background: color-mix(in srgb, var(--color-brand) 9%, var(--color-surface));
+		color: var(--color-brand);
+	}
+
+	.article-reactions__add {
+		width: 2.25rem;
+	}
+
+	.article-reactions__picker:not([hidden]) {
+		position: absolute;
+		z-index: 3;
+		inset-block-end: calc(100% + .4rem);
+		inset-inline-start: 0;
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		inline-size: min(15rem, 100%);
+		gap: .12rem;
+		padding: .38rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-surface-raised);
+		box-shadow: 0 .35rem 1.3rem rgb(14 18 25 / .13);
+	}
+
+	.article-reactions__picker button {
+		min-height: 2.15rem;
+		min-width: 0;
+		padding: 0;
+		border-color: transparent;
+		background: transparent;
+		font-size: 1.12rem;
+	}
+
+	.article-reactions__status {
+		margin-block-start: .35rem;
+		color: var(--color-muted);
+		font-size: .8rem;
+	}
+
+	.article-reactions__status:empty { display: none; }
+
+	@media (prefers-reduced-motion: no-preference) {
+		.article-reactions__picker:not([hidden]) {
+			transform-origin: left bottom;
+			animation: picker-rise 235ms cubic-bezier(.15, .87, .29, 1.12) both;
+		}
+
+		.article-reactions__picker button {
+			transition: transform 190ms cubic-bezier(.19, .78, .38, 1.35), background-color var(--transition-fast);
+		}
+
+		.article-reactions__picker button:is(:hover, :focus-visible) {
+			transform: translateY(-2px) scale(1.14);
+		}
+
+		.article-reactions__pill[aria-pressed="true"] > span:first-child {
+			animation: reaction-pop 290ms cubic-bezier(.23, .83, .46, 1) both;
+		}
+
+		@keyframes picker-rise {
+			from { opacity: 0; transform: translateY(5px) scale(.94); }
+		}
+
+		@keyframes reaction-pop {
+			45% { transform: translateY(-2px) scale(1.28) rotate(-8deg); }
+		}
+	}
+</style>

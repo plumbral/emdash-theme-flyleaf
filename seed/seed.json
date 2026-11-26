@@ -1,0 +1,1732 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"defaultLocale": "zh-CN",
+	"meta": {
+		"name": "Flyleaf",
+		"description": "遵循 Kami 紙 设计规范的极简中文独立博客",
+		"author": "Flyleaf"
+	},
+	"settings": {
+		"title": "Flyleaf",
+		"tagline": "记录想法、经验与作品。"
+	},
+	"collections": [
+		{
+			"slug": "friends",
+			"label": "友情链接",
+			"labelSingular": "友链",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "站点名称",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "website",
+					"label": "网址",
+					"type": "url",
+					"required": true
+				},
+				{
+					"slug": "summary",
+					"label": "简介",
+					"type": "text"
+				},
+				{
+					"slug": "icon",
+					"label": "站点图标",
+					"type": "image"
+				}
+			]
+		},
+		{
+			"slug": "posts",
+			"label": "文章",
+			"labelSingular": "文章",
+			"urlPattern": "/posts/{slug}",
+			"supports": ["drafts", "revisions", "preview", "search", "seo"],
+			"commentsEnabled": true,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "标题",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "题图（可选）",
+					"type": "image"
+				},
+				{
+					"slug": "show_home_thumbnail",
+					"label": "在首页显示封面缩略图",
+					"type": "boolean"
+				},
+				{
+					"slug": "content",
+					"label": "正文内容",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "摘要导语",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "series",
+					"label": "所属系列",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "独立页面",
+			"labelSingular": "页面",
+			"urlPattern": "/pages/{slug}",
+			"supports": ["drafts", "revisions", "preview", "search", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "页面标题",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "flyleaf_template",
+					"label": "页面模板",
+					"type": "select",
+					"defaultValue": "普通页面",
+					"validation": {
+						"options": [
+							"普通页面",
+							"文章归档",
+							"系列",
+							"作品集",
+							"友情链接",
+							"RSS"
+						]
+					}
+				},
+				{
+					"slug": "content",
+					"label": "页面正文",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "projects",
+			"label": "作品集",
+			"labelSingular": "作品",
+			"routable": false,
+			"supports": ["drafts", "revisions"],
+			"fields": [
+				{ "slug": "title", "label": "作品名称", "type": "string", "required": true },
+				{ "slug": "icon", "label": "作品图标", "type": "image" },
+				{ "slug": "summary", "label": "简介", "type": "text", "required": true },
+				{ "slug": "github_url", "label": "GitHub 链接", "type": "url" }
+			]
+		},
+		{
+			"slug": "series",
+			"label": "系列",
+			"labelSingular": "系列",
+			"urlPattern": "/series/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "标题",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "系列简介",
+					"type": "text"
+				},
+				{
+					"slug": "articles",
+					"label": "系列文章",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		}
+	],
+	"relations": [
+		{
+			"slug": "flyleaf_series_articles",
+			"parentCollection": "series",
+			"childCollection": "posts",
+			"parentLabel": "系列",
+			"parentLabelSingular": "系列",
+			"childLabel": "系列文章",
+			"maxParentsPerChild": 1
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "分类专栏",
+			"labelSingular": "分类",
+			"hierarchical": true,
+			"collections": ["posts"],
+			"terms": [
+				{
+					"slug": "engineering",
+					"label": "工程与架构",
+					"description": "软件构建、边缘计算与经久耐用的代码实践。"
+				},
+				{
+					"slug": "design",
+					"label": "设计与排印",
+					"description": "纸感版面、中文排印秩序与克制的视觉语言。"
+				},
+				{
+					"slug": "essays",
+					"label": "随笔与札记",
+					"description": "阅读、写作工具与日常思考。"
+				}
+			]
+		},
+		{
+			"name": "tag",
+			"label": "话题标签",
+			"labelSingular": "标签",
+			"hierarchical": false,
+			"collections": ["posts"],
+			"terms": [
+				{
+					"slug": "craft",
+					"label": "软件工艺"
+				},
+				{
+					"slug": "typography",
+					"label": "中文排印"
+				},
+				{
+					"slug": "minimalism",
+					"label": "极简设计"
+				},
+				{
+					"slug": "cloudflare",
+					"label": "边缘计算"
+				},
+				{
+					"slug": "astro",
+					"label": "Astro"
+				},
+				{
+					"slug": "notes",
+					"label": "阅读手记"
+				}
+			]
+		}
+	],
+	"bylines": [
+		{
+			"id": "byline-editorial",
+			"slug": "lin-zhiwei",
+			"displayName": "林知微",
+			"bio": "独立开发者，关注软件的长久生命力与屏幕阅读体验。"
+		},
+		{
+			"id": "byline-guest",
+			"slug": "su-huaijin",
+			"displayName": "苏怀瑾",
+			"isGuest": true
+		}
+	],
+	"menus": [
+		{
+			"name": "blogroll",
+			"label": "友情链接",
+			"items": []
+		},
+		{
+			"name": "primary",
+			"label": "主导航菜单",
+			"items": [
+				{
+					"type": "custom",
+					"label": "首页",
+					"url": "/"
+				},
+				{
+					"type": "custom",
+					"label": "文章",
+					"url": "/posts"
+				},
+				{
+					"type": "custom",
+					"label": "系列",
+					"url": "/series"
+				},
+				{
+					"type": "custom",
+					"label": "作品",
+					"url": "/projects"
+				},
+				{
+					"type": "page",
+					"label": "工具",
+					"ref": "uses"
+				},
+				{
+					"type": "page",
+					"label": "关于",
+					"ref": "about"
+				}
+			]
+		},
+		{
+			"name": "footer",
+			"label": "页脚菜单",
+			"items": [
+				{
+					"type": "custom",
+					"label": "友情链接",
+					"url": "/links"
+				},
+				{
+					"type": "custom",
+					"label": "RSS",
+					"url": "/rss.xml"
+				}
+			]
+		}
+	],
+	"sections": [
+		{
+			"slug": "reading-note-callout",
+			"title": "延伸阅读提示",
+			"description": "可在编辑器中通过 /section 快速插入的阅读按语区块",
+			"keywords": ["note", "callout", "订阅", "按语"],
+			"source": "theme",
+			"content": [
+				{
+					"_type": "block",
+					"style": "h3",
+					"children": [
+						{
+							"_type": "span",
+							"text": "作者按语",
+							"_key": "s1"
+						}
+					],
+					"_key": "s0"
+				},
+				{
+					"_type": "block",
+					"style": "normal",
+					"children": [
+						{
+							"_type": "span",
+							"text": "如果你喜欢这类安静克制、注重长期价值的写作，欢迎通过 RSS 订阅本站更新。",
+							"_key": "s3"
+						}
+					],
+					"_key": "s2"
+				}
+			]
+		}
+	],
+	"content": {
+		"projects": [
+			{
+				"id": "field-notes",
+				"slug": "field-notes",
+				"status": "published",
+				"data": {
+					"title": "Flyleaf",
+					"summary": "基于 EmDash 和 Astro 的博客主题，提供文章排版、系列导航、作品集与读者互动。"
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "flyleaf-archive",
+				"slug": "flyleaf-archive",
+				"status": "published",
+				"data": {
+					"title": "文章归档",
+					"flyleaf_template": "文章归档"
+				}
+			},
+			{
+				"id": "flyleaf-series",
+				"slug": "flyleaf-series",
+				"status": "published",
+				"data": {
+					"title": "系列",
+					"flyleaf_template": "系列"
+				}
+			},
+			{
+				"id": "flyleaf-projects",
+				"slug": "flyleaf-projects",
+				"status": "published",
+				"data": {
+					"title": "作品",
+					"flyleaf_template": "作品集"
+				}
+			},
+			{
+				"id": "flyleaf-links",
+				"slug": "flyleaf-links",
+				"status": "published",
+				"data": {
+					"title": "友情链接",
+					"flyleaf_template": "友情链接"
+				}
+			},
+			{
+				"id": "flyleaf-rss",
+				"slug": "flyleaf-rss",
+				"status": "published",
+				"data": {
+					"title": "RSS",
+					"flyleaf_template": "RSS"
+				}
+			},
+			{
+				"id": "about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "关于",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "这里是 Flyleaf 的示例页面。你可以在后台写下自己的简介，也可以新建一个关于页面。",
+									"_key": "ab1"
+								}
+							],
+							"_key": "ab0"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "版面与规范",
+									"_key": "ab3"
+								}
+							],
+							"_key": "ab2"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "全站视觉遵循 Kami 紙 设计规范：以暖米纸色（#f5f4ed）为画布，油墨蓝（#1B365D）为唯一强调色，标题与正文统一采用衬线字体，靠字号与留白而非粗重阴影建立秩序。",
+									"_key": "ab5"
+								}
+							],
+							"_key": "ab4"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "技术底座",
+									"_key": "ab7"
+								}
+							],
+							"_key": "ab6"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "本站基于 Astro 与 EmDash CMS 构建，运行于 Cloudflare Workers，使用 D1 存储结构化内容、R2 托管媒体文件。既有纯文本博客般的轻快克制，又保留了随时在线提笔的便利。",
+									"_key": "ab9"
+								}
+							],
+							"_key": "ab8"
+						}
+					]
+				}
+			},
+			{
+				"id": "uses",
+				"slug": "uses",
+				"status": "published",
+				"data": {
+					"title": "写作与开发工具",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "这里记录日常写作、设计和开发时用到的软件。",
+									"_key": "us1",
+									"marks": []
+								}
+							],
+							"_key": "us0"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "写作与发布",
+									"_key": "us3",
+									"marks": []
+								}
+							],
+							"_key": "us2"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "用 Markdown 写初稿，用 EmDash 管理文章、修订和发布。Flyleaf 提供读者访问的页面与排版。",
+									"_key": "us5",
+									"marks": []
+								}
+							],
+							"_key": "us4"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "终端与开发",
+									"_key": "us7",
+									"marks": []
+								}
+							],
+							"_key": "us6"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "用 ripgrep 搜索文本，fd 查找文件，jq 阅读和整理 JSON。",
+									"_key": "us9",
+									"marks": []
+								}
+							],
+							"_key": "us8"
+						}
+					]
+				}
+			}
+		],
+		"posts": [
+			{
+				"id": "post-1",
+				"slug": "paper-and-pixels",
+				"status": "published",
+				"data": {
+					"title": "纸张的温度与像素的克制：为什么数字阅读需要留白",
+					"excerpt": "好内容值得安静的版面。褪去多余的框线、投影与配图，用暖米纸底、油墨蓝点缀与单一衬线字体，让视线重新回到字句本身。",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "翻开一册排版考究的印本，首先打动人的往往不是装饰，而是宽裕的天头地脚与微暖的纸色。那些看似空白的地方，恰恰是视线在长句之间得以平稳停靠的余地。",
+									"_key": "p1k1"
+								}
+							],
+							"_key": "p1k0"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "回到今天的网页博客，许多模板习惯塞入密集的网格线、悬浮毛玻璃顶栏、成排的封面大图与侧边栏挂件。元素越多，真正属于文字的呼吸感就越稀薄。",
+									"_key": "p1k3"
+								}
+							],
+							"_key": "p1k2"
+						},
+						{
+							"_type": "pullquote",
+							"_key": "p1pq1",
+							"text": "一千个 no 换一个 yes，宁可清淡，不可浓艳。",
+							"citation": "Kami 紙 · 设计原则"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "暖米纸底与油墨蓝",
+									"_key": "p1k5"
+								}
+							],
+							"_key": "p1k4"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "纯白（#ffffff）在自发光屏幕上容易产生刺眼的眩光，而冷蓝灰又显得冰冷生硬。采用带有微弱黄褐暖调的 Parchment（#f5f4ed）作为画布，辅以不超过版面 5% 的油墨蓝（#1B365D），页面便自然拥有了纸张般的温润定力。",
+									"_key": "p1k7"
+								}
+							],
+							"_key": "p1k6"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "靠字号与间距拉开层级",
+									"_key": "p1k13"
+								}
+							],
+							"_key": "p1k12"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "真正耐读的单栏版面不需要厚重的卡片阴影或合成粗体。正文保持 400 字重，标题停在克制的 500 字重，把阅读宽度收敛在 680px 左右，仅在宽屏右侧悄然浮现一列极细目录——版面越安静，文字越清晰。",
+									"_key": "p1k15"
+								}
+							],
+							"_key": "p1k14"
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-editorial"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"design"
+					],
+					"tag": [
+						"minimalism",
+						"typography"
+					]
+				}
+			},
+			{
+				"id": "post-2",
+				"slug": "boring-architecture-lasts",
+				"status": "published",
+				"data": {
+					"title": "平淡架构的生命力：在边缘运行时构建经久耐用的内容系统",
+					"excerpt": "技术潮流每隔三年便会翻新一次，但清晰的数据边界、类型安全的查询契约与贴近边缘的轻量架构，往往能从容穿越周期。",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "每隔几年，前端社区都会掀起一场推倒重来的风潮。如果为个人博客选择一套过度复杂的构建链路，往往还没写下几篇随笔，就得先花整个周末去修复依赖升级带来的报错。",
+									"_key": "p2k1"
+								}
+							],
+							"_key": "p2k0"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "为什么选择 Astro 与 EmDash",
+									"_key": "p2k3"
+								}
+							],
+							"_key": "p2k2"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "理想的个人站点应当兼具两面：对读者而言，它是干净直出的 HTML，没有任何多余的客户端负担；对写作者而言，它又具备随时打开浏览器就能动笔、管理分类与修订历史的后台。EmDash 将这两者自然地统一在 Astro 之上。",
+									"_key": "p2k5"
+								}
+							],
+							"_key": "p2k4"
+						},
+						{
+							"_type": "code",
+							"_key": "p2code1",
+							"filename": "astro.config.mjs",
+							"language": "javascript",
+							"code": "export default defineConfig({\n  output: \"server\",\n  adapter: cloudflare(),\n  integrations: [\n    react(),\n    emdash({\n      database: d1({ binding: \"DB\", session: \"auto\", coalesce: true }),\n      storage: r2({ binding: \"MEDIA\" }),\n    }),\n  ],\n});"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "什么才是能够留存的设计",
+									"_key": "p2k7"
+								}
+							],
+							"_key": "p2k6"
+						},
+						{
+							"_type": "block",
+							"style": "blockquote",
+							"children": [
+								{
+									"_type": "span",
+									"text": "最优秀的代码往往显得平淡无奇：它读起来像散文一样直白，只专注做好一件事，并且把复杂性诚实地收敛在边界之内。",
+									"_key": "p2k9"
+								}
+							],
+							"_key": "p2k8"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "当数据库直接采用基于 SQLite 语义的 Cloudflare D1、正文以标准化的 ",
+									"_key": "p2k11"
+								},
+								{
+									"_type": "span",
+									"text": "PortableText",
+									"marks": [
+										"code"
+									],
+									"_key": "p2k12"
+								},
+								{
+									"_type": "span",
+									"text": " 结构存储时，你的文字资产便摆脱了特定渲染器的锁定。即便多年以后更换版式，所有文章与归档依然井然有序。",
+									"_key": "p2k13"
+								}
+							],
+							"_key": "p2k10"
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-editorial"
+					},
+					{
+						"byline": "byline-guest",
+						"roleLabel": "联合撰稿"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"engineering"
+					],
+					"tag": [
+						"cloudflare",
+						"astro",
+						"craft"
+					]
+				}
+			},
+			{
+				"id": "post-3",
+				"slug": "cjk-web-typography-notes",
+				"status": "published",
+				"data": {
+					"title": "中文网页排印札记：字重、行距与标点的呼吸感",
+					"excerpt": "直接照搬西文模板常让中文显得局促或粗重。收敛合成粗体、放宽字距与行高，方块字才能在屏幕上舒展开来。",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "许多在英文语境下干净利落的版式，一旦填入中文便显得拥挤沉闷。原因往往不在布局，而在西文默认假定的负字距、紧行高与大字重并不适合笔画密集的汉字。",
+									"_key": "p3k1"
+								}
+							],
+							"_key": "p3k0"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "避开合成粗体与负字距",
+									"_key": "p3k3"
+								}
+							],
+							"_key": "p3k2"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "中文衬线体一旦使用 ",
+									"_key": "p3k5"
+								},
+								{
+									"_type": "span",
+									"text": "600",
+									"marks": [
+										"code"
+									],
+									"_key": "p3k6"
+								},
+								{
+									"_type": "span",
+									"text": " 乃至 ",
+									"_key": "p3k7"
+								},
+								{
+									"_type": "span",
+									"text": "700",
+									"marks": [
+										"code"
+									],
+									"_key": "p3k8"
+								},
+								{
+									"_type": "span",
+									"text": " 的粗体，横竖笔画交界处极易粘连发糊。将正文定在 ",
+									"_key": "p3k9"
+								},
+								{
+									"_type": "span",
+									"text": "400",
+									"marks": [
+										"code"
+									],
+									"_key": "p3k10"
+								},
+								{
+									"_type": "span",
+									"text": "、标题定在真实的 ",
+									"_key": "p3k11"
+								},
+								{
+									"_type": "span",
+									"text": "500",
+									"marks": [
+										"code"
+									],
+									"_key": "p3k12"
+								},
+								{
+									"_type": "span",
+									"text": " 字重，再配合 ",
+									"_key": "p3k13"
+								},
+								{
+									"_type": "span",
+									"text": "1.78",
+									"marks": [
+										"code"
+									],
+									"_key": "p3k14"
+								},
+								{
+									"_type": "span",
+									"text": " 左右的长文行高，段落自然会呈现出清朗的书页感。",
+									"_key": "p3k15"
+								}
+							],
+							"_key": "p3k4"
+						},
+						{
+							"_type": "code",
+							"_key": "p3code1",
+							"filename": "src/styles/prose.css",
+							"language": "css",
+							"code": ".prose {\n  font-size: 1.0625rem;\n  font-weight: 400;\n  line-height: 1.78;\n  letter-spacing: 0.02em;\n  text-autospace: normal;\n}"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "中西文混排的微距秩序",
+									"_key": "p3k17"
+								}
+							],
+							"_key": "p3k16"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "借助现代浏览器的 ",
+									"_key": "p3k19"
+								},
+								{
+									"_type": "span",
+									"text": "text-autospace: normal",
+									"marks": [
+										"code"
+									],
+									"_key": "p3k20"
+								},
+								{
+									"_type": "span",
+									"text": " 与等宽数字（tabular-nums），汉字与拉丁字母之间的间隙、归档列表中的日期对齐都能保持恰到好处的秩序。",
+									"_key": "p3k21"
+								}
+							],
+							"_key": "p3k18"
+						},
+						{
+							"_type": "code",
+							"_key": "p3codefonts",
+							"filename": "fonts.css",
+							"language": "css",
+							"code": ":root {\n  --font-text: \"Paper Mono\", \"Noto Serif SC\", serif;\n  --font-code: \"Google Sans Code\", monospace;\n}\n\npre, code {\n  font-family: var(--font-code);\n  font-size: 0.875rem;\n  line-height: 1.65;\n}"
+						},
+						{
+							"_type": "flyleafDisclosure",
+							"_key": "example-disclosure",
+							"title": "排版参数速查",
+							"markdown": "调整排版时，先固定字号，再观察一行文字的密度。\n\n- 检查中英文混排\n  - 留意数字和标点周围的间距\n- 在手机上读一遍\n\n> 用真实段落检验设置。\n\n```css\n.prose {\n  line-height: 1.78;\n}\n```"
+						},
+						{
+							"_type": "flyleafArticleReference",
+							"_key": "related-reading",
+							"id": "$ref:post-1"
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-editorial"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"design"
+					],
+					"tag": [
+						"typography",
+						"minimalism"
+					]
+				}
+			},
+			{
+				"id": "post-4",
+				"slug": "sharp-small-tools",
+				"status": "published",
+				"data": {
+					"title": "小而锋利的工具：重访软件设计中的克制哲学",
+					"excerpt": "最好的工具从不试图成为包罗万象的平台。它们安静地把一件事做到极致，然后在你完成工作后悄然退场。",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "在软件世界里，有一类作品极少出现在热闹的发布会上，却日复一日支撑着开发者的日常。它们没有繁琐的引导弹窗，只是把单一问题解决得足够干净，以至于你几乎忘记了它们的存在。",
+									"_key": "p4k1"
+								}
+							],
+							"_key": "p4k0"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "克制是最难的设计能力",
+									"_key": "p4k3"
+								}
+							],
+							"_key": "p4k2"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "每增加一个开关、每多画一层边框，都意味着多一份视觉与维护负担。敢于删去可有可无的修饰，往往比堆砌十个新特性更考验定力。",
+									"_key": "p4k5"
+								}
+							],
+							"_key": "p4k4"
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-editorial"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"engineering"
+					],
+					"tag": [
+						"craft",
+						"minimalism"
+					]
+				}
+			},
+			{
+				"id": "post-5",
+				"slug": "slow-writing-in-fast-times",
+				"status": "published",
+				"data": {
+					"title": "在信息湍流中慢写：独立博客作为一种思考容器",
+					"excerpt": "社交媒体奖励即时的情绪反应，而独立博客奖励完整的逻辑推演。把想法写成通顺的段落，是检验理解深度的最好方式。",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "许多时候，我们以为自己已经想明白了一个问题，直到坐下来试图写成清楚的三段话，才发觉推理中间还横亘着空白。写作从来不只是誊抄结论，写作本身就是思考发生的过程。",
+									"_key": "p5k1"
+								}
+							],
+							"_key": "p5k0"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "认真写写，安静存档",
+									"_key": "p5k3"
+								}
+							],
+							"_key": "p5k2"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "无需追求固定的更新频率，也不必迎合任何流量指标。在有所感时认真写下经得起重读的文字，这座安静的角落便会随着时间自然生长。",
+									"_key": "p5k5"
+								}
+							],
+							"_key": "p5k4"
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-editorial"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"essays"
+					],
+					"tag": [
+						"notes"
+					]
+				}
+			},
+			{
+				"id": "flyleaf-rendering-check",
+				"slug": "flyleaf-rendering-check",
+				"status": "published",
+				"data": {
+					"title": "Flyleaf 渲染检验",
+					"excerpt": "检查标题、列表、代码、表格、单图、相册、外链嵌入和主题区块，也可切换亮暗色查看阅读效果。",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k1",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0",
+									"text": "这篇文章集中展示 Flyleaf 的正文组件。可以在手机或桌面打开，切换浅色和深色，再沿目录逐项查看。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k3",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k2",
+									"text": "正文与层级",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k5",
+							"style": "h3",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k4",
+									"text": "中西文混排",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "ki",
+							"style": "normal",
+							"markDefs": [
+								{
+									"_type": "link",
+									"_key": "kf",
+									"href": "/posts/cjk-web-typography-notes"
+								}
+							],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k6",
+									"text": "同一行里有 ",
+									"marks": []
+								},
+								{
+									"_type": "span",
+									"_key": "k7",
+									"text": "粗体",
+									"marks": [
+										"strong"
+									]
+								},
+								{
+									"_type": "span",
+									"_key": "k8",
+									"text": "、",
+									"marks": []
+								},
+								{
+									"_type": "span",
+									"_key": "k9",
+									"text": "斜体",
+									"marks": [
+										"em"
+									]
+								},
+								{
+									"_type": "span",
+									"_key": "ka",
+									"text": "、",
+									"marks": []
+								},
+								{
+									"_type": "span",
+									"_key": "kb",
+									"text": "删除线",
+									"marks": [
+										"strike-through"
+									]
+								},
+								{
+									"_type": "span",
+									"_key": "kc",
+									"text": "、行内代码 ",
+									"marks": []
+								},
+								{
+									"_type": "span",
+									"_key": "kd",
+									"text": "font-display",
+									"marks": [
+										"code"
+									]
+								},
+								{
+									"_type": "span",
+									"_key": "ke",
+									"text": " 和",
+									"marks": []
+								},
+								{
+									"_type": "span",
+									"_key": "kg",
+									"text": "站内链接",
+									"marks": [
+										"kf"
+									]
+								},
+								{
+									"_type": "span",
+									"_key": "kh",
+									"text": "。也可以看看中文引号「这样」、英文缩写 RSS 与数字 2026 是否自然对齐。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "kk",
+							"style": "blockquote",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "kj",
+									"text": "好的排版给长文留下呼吸的空间。 翻到下一节时，标题应该能提示读者已经换了话题。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "km",
+							"style": "h3",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "kl",
+									"text": "列表",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "ko",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "kn",
+									"text": "无序列表用于并列观点。",
+									"marks": []
+								}
+							],
+							"listItem": "bullet",
+							"level": 1
+						},
+						{
+							"_type": "block",
+							"_key": "kq",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "kp",
+									"text": "嵌套项继续保持清楚的缩进。",
+									"marks": []
+								}
+							],
+							"listItem": "bullet",
+							"level": 2
+						},
+						{
+							"_type": "block",
+							"_key": "ks",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "kr",
+									"text": "较长的列表项可以用来检查窄屏下的换行和第二行对齐。",
+									"marks": []
+								}
+							],
+							"listItem": "bullet",
+							"level": 1
+						},
+						{
+							"_type": "block",
+							"_key": "ku",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "kt",
+									"text": "先打开目录并跳到代码段。",
+									"marks": []
+								}
+							],
+							"listItem": "number",
+							"level": 1
+						},
+						{
+							"_type": "block",
+							"_key": "kw",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "kv",
+									"text": "再返回这里，检查当前章节是否更新。",
+									"marks": []
+								}
+							],
+							"listItem": "number",
+							"level": 1
+						},
+						{
+							"_type": "break",
+							"_key": "ky",
+							"style": "lineBreak"
+						},
+						{
+							"_type": "block",
+							"_key": "k10",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "kz",
+									"text": "代码与表格",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "code",
+							"_key": "k11",
+							"language": "javascript",
+							"code": "const modes = [\"light\", \"dark\"];\nconst summary = modes.map((mode) => ({ mode, readable: true }));\nconsole.table(summary);"
+						},
+						{
+							"_type": "table",
+							"_key": "k12",
+							"hasHeaderRow": true,
+							"rows": [
+								{
+									"_type": "tableRow",
+									"_key": "k13",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k15",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k14",
+													"text": "元素",
+													"marks": []
+												}
+											],
+											"markDefs": [],
+											"isHeader": true
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k17",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k16",
+													"text": "窄屏下可以检查什么",
+													"marks": []
+												}
+											],
+											"markDefs": [],
+											"isHeader": true
+										}
+									]
+								},
+								{
+									"_type": "tableRow",
+									"_key": "k18",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k1a",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k19",
+													"text": "代码块",
+													"marks": []
+												}
+											],
+											"markDefs": [],
+											"isHeader": false
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k1c",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k1b",
+													"text": "换行、行号和复制按钮",
+													"marks": []
+												}
+											],
+											"markDefs": [],
+											"isHeader": false
+										}
+									]
+								},
+								{
+									"_type": "tableRow",
+									"_key": "k1d",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k1f",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k1e",
+													"text": "表格",
+													"marks": []
+												}
+											],
+											"markDefs": [],
+											"isHeader": false
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k1h",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k1g",
+													"text": "表头与长内容的对齐",
+													"marks": []
+												}
+											],
+											"markDefs": [],
+											"isHeader": false
+										}
+									]
+								},
+								{
+									"_type": "tableRow",
+									"_key": "k1i",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k1k",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k1j",
+													"text": "目录",
+													"marks": []
+												}
+											],
+											"markDefs": [],
+											"isHeader": false
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k1m",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k1l",
+													"text": "多级标题缩进与当前章节高亮",
+													"marks": []
+												}
+											],
+											"markDefs": [],
+											"isHeader": false
+										}
+									]
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k1o",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k1n",
+									"text": "图像与扩展区块",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "demo-single-heading",
+							"style": "h3",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "demo-single-heading-text",
+									"text": "单图与图注",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "image",
+							"_key": "demo-open-book",
+							"asset": {
+								"_type": "reference",
+								"_ref": "demo-open-book",
+								"url": "/demo/open-book.webp"
+							},
+							"alt": "翻开的布面书",
+							"caption": "翻页",
+							"width": 1200,
+							"height": 400
+						},
+						{
+							"_type": "block",
+							"_key": "demo-gallery-heading",
+							"style": "h3",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "demo-gallery-heading-text",
+									"text": "相册与灯箱",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "demo-gallery-intro",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "demo-gallery-intro-text",
+									"text": "点开任意照片，再用方向键或左右按钮切换。",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "gallery",
+							"_key": "demo-gallery",
+							"columns": 3,
+							"images": [
+								{
+									"_type": "image",
+									"_key": "demo-open-book-gallery",
+									"asset": {
+										"_type": "reference",
+										"_ref": "demo-open-book",
+										"url": "/demo/open-book.webp"
+									},
+									"alt": "翻开的布面书",
+									"caption": "翻页",
+									"width": 1200,
+									"height": 400
+								},
+								{
+									"_type": "image",
+									"_key": "demo-manuscript-gallery",
+									"asset": {
+										"_type": "reference",
+										"_ref": "demo-manuscript",
+										"url": "/demo/manuscript.webp"
+									},
+									"alt": "铅笔与一叠纸质手稿",
+									"caption": "手稿",
+									"width": 1200,
+									"height": 400
+								},
+								{
+									"_type": "image",
+									"_key": "demo-bookmarks-gallery",
+									"asset": {
+										"_type": "reference",
+										"_ref": "demo-bookmarks",
+										"url": "/demo/bookmarks.webp"
+									},
+									"alt": "叠放在布面书上的书签",
+									"caption": "书签",
+									"width": 1200,
+									"height": 400
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "demo-embed-heading",
+							"style": "h3",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "demo-embed-heading-text",
+									"text": "外链与视频嵌入",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "demo-external-link",
+							"style": "normal",
+							"markDefs": [
+								{
+									"_type": "link",
+									"_key": "demo-emdash-link",
+									"href": "https://docs.emdashcms.com/"
+								}
+							],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "demo-external-link-text",
+									"text": "阅读 EmDash 官方文档",
+									"marks": [
+										"demo-emdash-link"
+									]
+								}
+							]
+						},
+						{
+							"_type": "embed",
+							"_key": "demo-youtube",
+							"url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+							"provider": "youtube",
+							"caption": "YouTube 嵌入示例 · Big Buck Bunny"
+						},
+						{
+							"_type": "pullquote",
+							"_key": "flyleaf-render-quote",
+							"text": "用同一份内容，比较不同屏幕上的阅读体验。",
+							"citation": "Flyleaf"
+						},
+						{
+							"_type": "flyleafDisclosure",
+							"_key": "flyleaf-render-fold",
+							"title": "展开查看额外的渲染样例",
+							"markdown": "这里也能显示 **粗体** 和行内代码。\n\n- 检查折叠前后的间距。\n- 用键盘打开和关闭折叠区块。"
+						},
+						{
+							"_type": "flyleafArticleReference",
+							"_key": "flyleaf-render-reference",
+							"id": "cjk-web-typography-notes"
+						}
+					]
+				}
+			},
+			{
+				"id": "post-draft",
+				"slug": "work-in-progress",
+				"status": "draft",
+				"data": {
+					"title": "草稿：深色纸面对比度调试记录",
+					"excerpt": "这篇草稿仅在后台可见，不会出现在公开列表中。",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "这是一篇草稿示例，可在 /_emdash/admin 管理后台中继续编辑并发布。",
+									"_key": "pdk1"
+								}
+							],
+							"_key": "pdk0"
+						}
+					]
+				}
+			}
+		],
+		"series": [
+			{
+				"id": "readable-blog",
+				"slug": "readable-blog",
+				"status": "published",
+				"data": {
+					"title": "独立博客的阅读设计",
+					"excerpt": "从页面留白到中文排印，记录让长文更好读的取舍。",
+					"articles": [
+						"$ref:post-1",
+						"$ref:post-3"
+					]
+				}
+			}
+		]
+	}
+}

@@ -1,0 +1,252 @@
+---
+import { formatDate, siteTimeZone, t, yearInTimeZone } from "../utils/locale";
+import {
+	getEmDashCollection,
+	getCollectionInfo,
+	getPluginSettings,
+	getSiteSettingsWithCacheHint,
+	handleMediaGet,
+} from "emdash";
+import { getDb } from "emdash/runtime";
+import { Image } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import PostCard from "../components/PostCard.astro";
+import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import { imageSlot } from "../utils/image-size";
+import { FLYLEAF_PLUGIN_ID, readAppearance } from "../flyleaf/appearance";
+import { requireContent } from "../flyleaf/content";
+
+const [{ entries: recentPosts, cacheHint }, settings, storedAppearance] = await Promise.all([
+	getEmDashCollection("posts", {
+		orderBy: { published_at: "desc" },
+		limit: 7,
+	}).then(requireContent),
+	getSiteSettingsWithCacheHint(),
+	getPluginSettings(FLYLEAF_PLUGIN_ID),
+]);
+
+const appearance = readAppearance(storedAppearance);
+const series = appearance.showHomeSeries && await getCollectionInfo("series")
+	? requireContent(await getEmDashCollection("series", { status: "published", orderBy: { published_at: "desc" }, limit: 4 }))
+	: null;
+const homeSeries = series?.entries ?? [];
+const hasHomeSeries = homeSeries.length > 0;
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(cacheHint);
+	Astro.cache.set(settings.cacheHint);
+	if (series) Astro.cache.set(series.cacheHint);
+}
+
+const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings.data);
+
+const intro = siteTagline.trim();
+const showIntro = intro.length > 0 && intro.toLowerCase() !== siteTitle.trim().toLowerCase();
+const { signatureMediaId, signatureAlt } = appearance;
+const mediaResult = signatureMediaId ? await handleMediaGet(await getDb(), signatureMediaId) : null;
+const media = mediaResult?.success ? mediaResult.data.item : null;
+const signature = media?.status === "ready" && media.mimeType.startsWith("image/")
+	? {
+		id: media.id,
+		alt: signatureAlt,
+		width: media.width ?? undefined,
+		height: media.height ?? undefined,
+		meta: { storageKey: media.storageKey },
+	}
+	: null;
+
+const [leadPost, ...otherPosts] = recentPosts;
+const timeZone = siteTimeZone(settings.data.timezone);
+const currentYear = yearInTimeZone(new Date(), timeZone);
+const leadThumbnail = leadPost && "show_home_thumbnail" in leadPost.data && leadPost.data.show_home_thumbnail === true
+	? leadPost.data.featured_image
+	: null;
+---
+
+<Base title={siteTitle} description={siteTagline} appearance={appearance}>
+	<div class="container home">
+		<header class="home-hero">
+			<div class="home-hero__intro">
+				<h1 class="home-hero__title">{appearance.homeHeading || t("homeTitle")}</h1>
+				{showIntro && <p class="home-hero__description">{intro}</p>}
+			</div>
+			{signature && (
+				<Image image={signature} {...imageSlot(signature, 200)} class="home-hero__signature" sizes="100px" />
+			)}
+		</header>
+
+		{leadPost ? (
+			<article class:list={["home-lead", { "home-lead--illustrated": leadThumbnail }]}>
+				<div>
+					<h2 class="home-lead__title" {...leadPost.edit.title}>
+						<a href={`/posts/${encodeURIComponent(leadPost.id)}`} data-page-prefetch>{leadPost.data.title || t("untitled")}</a>
+					</h2>
+					{leadPost.data.publishedAt && (
+						<time class="home-lead__date" datetime={leadPost.data.publishedAt.toISOString()}>
+								{formatDate(leadPost.data.publishedAt, "short", timeZone)}
+						</time>
+					)}
+					{leadPost.data.excerpt && <p class="home-lead__excerpt" {...leadPost.edit.excerpt}>{leadPost.data.excerpt}</p>}
+				</div>
+				{leadThumbnail && (
+					<a class="home-lead__thumb" href={`/posts/${encodeURIComponent(leadPost.id)}`} tabindex="-1" aria-hidden="true">
+						<Image image={leadThumbnail} {...imageSlot(leadThumbnail, 400)} alt="" sizes="(max-width: 640px) 100vw, 200px" />
+					</a>
+				)}
+			</article>
+		) : (
+			<section class="empty-state">
+				<h2 class="empty-state__title">{t("noPosts")}</h2>
+				<p class="empty-state__text">{t("writeFirst")}</p>
+				<div class="empty-state__actions">
+					<a href="/_emdash/admin/content/posts/new" class="btn">{t("newPost")}</a>
+				</div>
+			</section>
+		)}
+
+		{(otherPosts.length > 0 || hasHomeSeries) && (
+			<div class:list={["home-index", { "home-index--split": otherPosts.length > 0 && hasHomeSeries }]}>
+				{otherPosts.length > 0 && (
+					<section aria-labelledby="recent-heading">
+						<div class="section-bar">
+							<h2 id="recent-heading" class="section-bar__label">{t("recent")}</h2>
+							<a href="/posts" class="section-bar__more">{t("allPosts")} <span aria-hidden="true">→</span></a>
+						</div>
+						<ul class="post-list">
+							{otherPosts.map((post) => (
+								<li>
+									<PostCard
+										post={post}
+										variant="compact"
+										showThumbnail={"show_home_thumbnail" in post.data && post.data.show_home_thumbnail === true}
+										dateStyle={post.data.publishedAt && yearInTimeZone(post.data.publishedAt, timeZone) === currentYear ? "monthDay" : "short"}
+										{timeZone}
+									/>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
+				{hasHomeSeries && (
+					<section aria-labelledby="series-heading">
+						<div class="section-bar">
+							<h2 id="series-heading" class="section-bar__label">{t("seriesMenu")}</h2>
+							<a href="/series" class="section-bar__more">{t("seriesList")} <span aria-hidden="true">→</span></a>
+						</div>
+						<ul class="post-list home-index__series">
+							{homeSeries.map((entry) => (
+								<li><a href={`/series/${encodeURIComponent(entry.id)}`}>{entry.data.title || t("untitled")}</a></li>
+							))}
+						</ul>
+					</section>
+				)}
+			</div>
+		)}
+	</div>
+</Base>
+
+<style>
+	.home {
+		padding-block-start: var(--page-inset);
+	}
+
+	.home-hero,
+	.home-lead {
+		border-block-end: 1px solid var(--color-border);
+	}
+
+	.home-hero {
+		display: flex;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--spacing-4);
+		padding-block-end: clamp(1.35rem, 3vw, 2.5rem);
+	}
+
+	.home-hero__title,
+	.home-lead__title {
+		font-family: var(--font-heading);
+		font-size: clamp(1.6rem, 3vw, 2.55rem);
+		line-height: 1.25;
+		text-wrap: balance;
+	}
+
+	.home-hero__description,
+	.home-lead__excerpt {
+		max-width: 42rem;
+		margin-block-start: var(--spacing-3);
+		color: var(--color-text-secondary);
+		text-wrap: pretty;
+	}
+
+	.home-hero :global(.home-hero__signature) {
+		width: auto;
+		max-width: min(6.25rem, 22vw);
+		height: auto;
+		max-height: 3.5rem;
+		object-fit: contain;
+	}
+
+	.home-lead {
+		display: grid;
+		gap: var(--spacing-6);
+		padding-block: clamp(1.5rem, 4vw, 2.75rem);
+	}
+
+	.home-lead__title {
+		font-size: clamp(1.5rem, 2.7vw, 2.25rem);
+		color: var(--color-brand);
+	}
+
+	.home-lead__date {
+		display: block;
+		margin-block-start: var(--spacing-2);
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+	}
+
+	.home-lead__thumb {
+		align-self: center;
+	}
+
+	.home-lead__thumb :global(img) {
+		width: 100%;
+		height: auto;
+		border-radius: var(--radius);
+	}
+
+	.home-index {
+		display: grid;
+		gap: clamp(1.5rem, 4vw, 3.25rem);
+		padding-block-start: clamp(1.5rem, 4vw, 2.5rem);
+	}
+
+	.home-index .section-bar {
+		flex-wrap: wrap;
+		gap: 0.4rem 1rem;
+		margin-block-end: 0;
+		padding-block-end: var(--spacing-2);
+		border-block-end: 1px solid var(--color-border);
+	}
+
+	.home-index .section-bar__label {
+		font-size: var(--font-size-lg);
+		color: var(--color-text);
+	}
+
+	.home-index__series a {
+		display: block;
+		padding-block: 0.7rem;
+		overflow-wrap: anywhere;
+	}
+
+	@media (min-width: 48rem) {
+		.home-lead--illustrated {
+			grid-template-columns: minmax(0, 1fr) minmax(8rem, 25%);
+		}
+
+		.home-index--split {
+			grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+		}
+	}
+</style>

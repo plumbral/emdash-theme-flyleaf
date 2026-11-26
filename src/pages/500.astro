@@ -1,0 +1,39 @@
+---
+import { getSiteLocale, t } from "../utils/locale";
+import "../styles/tokens.css";
+import "../styles/theme.css";
+
+Astro.response.status = 500;
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+
+<!doctype html>
+<html lang={getSiteLocale()}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>{t("serviceUnavailable")}</title>
+	</head>
+	<body>
+		<main class="error-page">
+			<h1>{t("serviceUnavailable")}</h1>
+			<p>{t("serviceRetry")}</p>
+			<a href="/">{t("backHome")}</a>
+		</main>
+	</body>
+</html>
+
+<style>
+	.error-page {
+		max-width: 42rem;
+		margin: min(20vw, 9rem) auto;
+		padding: 0 1.25rem;
+		font-family: "Paper Mono", "Songti SC", "Yu Mincho", Batang, system-ui, serif;
+		line-height: 1.65;
+		color: var(--color-text);
+	}
+
+	p { margin-block: 1rem; }
+	a { color: var(--color-brand); }
+</style>

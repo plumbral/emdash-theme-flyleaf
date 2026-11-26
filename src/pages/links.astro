@@ -1,0 +1,174 @@
+---
+import { getCollectionInfo, getEmDashCollection, getMenuWithCacheHint, type ImageValue } from "emdash";
+import { Image } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import { t } from "../utils/locale";
+import { requireContent } from "../flyleaf/content";
+
+type FriendFields = {
+	title: string;
+	website: string;
+	summary?: string;
+	icon?: ImageValue;
+};
+
+function makeLink(label: string, url: string, summary?: string, icon?: ImageValue) {
+	const address = URL.canParse(url) ? new URL(url) : null;
+	if (!address || !["http:", "https:"].includes(address.protocol) || address.username || address.password) {
+		return null;
+	}
+	return {
+		label,
+		href: address.href,
+		description: summary?.trim(),
+		icon,
+		initial: Array.from(label.trim())[0]?.toLocaleUpperCase() || "↗",
+	};
+}
+
+const menuPromise = getMenuWithCacheHint("blogroll");
+const published = new Map<string, NonNullable<ReturnType<typeof makeLink>>>();
+if (await getCollectionInfo("friends")) {
+	let cursor: string | undefined;
+	do {
+		const page = requireContent(await getEmDashCollection<"friends", FriendFields>("friends", {
+			status: "published",
+			orderBy: { created_at: "asc" },
+			limit: 100,
+			cursor,
+		}));
+		if (Astro.cache?.enabled) Astro.cache.set(page.cacheHint);
+		for (const { data } of page.entries) {
+			const link = makeLink(data.title, data.website, data.summary, data.icon);
+			if (link && !published.has(link.href)) published.set(link.href, link);
+		}
+		cursor = page.nextCursor;
+	} while (cursor);
+}
+
+const menu = await menuPromise;
+if (Astro.cache?.enabled) Astro.cache.set(menu.cacheHint);
+const links = (menu.data?.items ?? []).flatMap(({ label, url, titleAttr }) => {
+	const link = makeLink(label, url, titleAttr);
+	if (!link) return [];
+	const entry = published.get(link.href);
+	published.delete(link.href);
+	return [entry ?? link];
+});
+links.push(...published.values());
+---
+
+<Base title={t("blogroll")} description={t("blogrollDescription")}>
+	<div class="container">
+		<header class="page-head">
+			<h1 class="page-head__title">{t("blogroll")}</h1>
+		</header>
+
+		{links.length > 0 ? (
+			<ul class="blogroll" role="list">
+				{links.map(({ label, href, description, initial, icon }) => (
+					<li>
+						<a href={href} class="blogroll__link">
+							<span class="blogroll__avatar" aria-hidden="true">
+								{icon ? <Image image={icon} alt="" width={80} height={80} /> : initial}
+							</span>
+							<span class="blogroll__copy">
+								<span class="blogroll__label">{label}</span>
+								{description && <span class="blogroll__description">{description}</span>}
+							</span>
+							<span class="blogroll__arrow" aria-hidden="true">↗</span>
+						</a>
+					</li>
+				))}
+			</ul>
+		) : (
+			<p class="empty-state">{t("blogrollEmpty")}</p>
+		)}
+	</div>
+</Base>
+
+<style>
+	.blogroll {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		column-gap: var(--spacing-6);
+		list-style: none;
+		margin-block-start: calc(-1 * var(--spacing-3));
+	}
+
+	.blogroll > li {
+		border-block-end: 1px solid var(--color-border-subtle);
+	}
+
+	.blogroll__link {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: var(--spacing-3);
+		min-block-size: 5.5rem;
+		block-size: 100%;
+		padding-block: var(--spacing-4);
+		color: var(--color-text);
+	}
+
+	.blogroll__avatar {
+		display: grid;
+		place-items: center;
+		inline-size: 2.5rem;
+		aspect-ratio: 1;
+		border: 1px solid var(--color-border);
+		border-radius: 50%;
+		background: var(--color-fill);
+		color: var(--color-muted);
+		font-weight: var(--font-weight-heading);
+		overflow: hidden;
+		filter: grayscale(1);
+		transition: filter var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+	}
+
+	.blogroll__avatar :global(img) {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	.blogroll__link:is(:hover, :focus-visible) {
+		color: var(--color-brand);
+	}
+
+	.blogroll__link:is(:hover, :focus-visible) .blogroll__avatar {
+		filter: grayscale(0);
+		background: var(--color-tag-calm);
+		color: var(--color-brand);
+	}
+
+	.blogroll__copy {
+		display: grid;
+		gap: var(--spacing-1);
+		overflow-wrap: anywhere;
+	}
+
+	.blogroll__label {
+		font-weight: var(--font-weight-heading);
+		line-height: var(--leading-snug);
+	}
+
+	.blogroll__description {
+		color: var(--color-text-secondary);
+		font-size: var(--font-size-xs);
+		line-height: var(--leading-dense);
+	}
+
+	.blogroll__arrow {
+		color: var(--color-muted);
+		font-size: var(--font-size-xs);
+		overflow-wrap: anywhere;
+	}
+
+	@media (min-width: 42rem) {
+		.blogroll {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+</style>

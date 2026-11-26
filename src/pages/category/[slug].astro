@@ -1,0 +1,95 @@
+---
+import { siteTimeZone, t } from "../../utils/locale";
+import {
+	getTaxonomyTermsWithCacheHint,
+	getEmDashCollection,
+	getSiteSettingsWithCacheHint,
+	decodeSlug,
+} from "emdash";
+import Base from "../../layouts/Base.astro";
+import PostCard from "../../components/PostCard.astro";
+import Pagination from "../../components/Pagination.astro";
+import { requireContent } from "../../flyleaf/content";
+import CategoryLinks from "../../components/CategoryLinks.astro";
+
+const slug = decodeSlug(Astro.params.slug);
+const termsResult = await getTaxonomyTermsWithCacheHint("category", {
+	includeCounts: false,
+});
+const categories = termsResult.data;
+const term = slug ? categories.find((item) => item.slug === slug) : null;
+
+if (!term) {
+	return Astro.rewrite("/404");
+}
+
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const [result, settings] = await Promise.all([
+	getEmDashCollection("posts", {
+		where: { category: term.slug },
+		orderBy: { published_at: "desc" },
+		limit: 30,
+		cursor,
+	}).then(requireContent),
+	getSiteSettingsWithCacheHint(),
+]);
+const { entries: posts, cacheHint, nextCursor } = result;
+const timeZone = siteTimeZone(settings.data.timezone);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(termsResult.cacheHint);
+	Astro.cache.set(cacheHint);
+	Astro.cache.set(settings.cacheHint);
+}
+---
+
+<Base
+	title={`${term.label} · ${t("category")}`}
+	description={term.description || t("categoryDesc", { name: term.label })}
+>
+	<div class="container">
+		<header class="page-head">
+			<h1 class="page-head__title">{term.label}</h1>
+			{term.description && <p class="page-head__desc">{term.description}</p>}
+			<CategoryLinks categories={categories} activePath={`/category/${term.slug}`} />
+		</header>
+
+		{
+			posts.length > 0 ? (
+				<>
+					<ol class="post-list">
+						{posts.map((post) => (
+							<li>
+								<PostCard post={post} variant="row" dateStyle="short" {timeZone} />
+							</li>
+						))}
+					</ol>
+					<Pagination
+						basePath={`/category/${term.slug}`}
+						cursor={cursor}
+						nextCursor={nextCursor}
+					/>
+				</>
+			) : (
+				<div class="empty-state">
+					<h2 class="empty-state__title">
+						{cursor ? t("noMore") : t("noCategory")}
+					</h2>
+					<p class="empty-state__text">
+						{cursor
+							? t("endCategory")
+							: t("noCategory")}
+					</p>
+					<div class="empty-state__actions">
+						<a
+							href={cursor ? `/category/${term.slug}` : "/posts"}
+							class="btn btn--ghost"
+						>
+							{cursor ? t("first") : t("browsePosts")}
+						</a>
+					</div>
+				</div>
+			)
+		}
+	</div>
+</Base>

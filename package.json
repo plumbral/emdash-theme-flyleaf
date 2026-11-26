@@ -1,0 +1,49 @@
+{
+  "name": "emdash-theme-flyleaf",
+  "version": "0.0.3",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.20.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "emdash": {
+    "label": "Flyleaf",
+    "seed": "seed/seed.json"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && wrangler deploy",
+    "typecheck": "astro check",
+    "locale": "node scripts/locale.mjs",
+    "theme:upgrade": "node scripts/upgrade.mjs",
+    "release:link": "node scripts/release-link.mjs"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.3.1",
+    "@astrojs/react": "^7.0.0",
+    "@cloudflare/kumo": "2.19.0",
+    "@emdash-cms/admin": "^1.6.0",
+    "@emdash-cms/cloudflare": "^1.6.0",
+    "@fontsource-variable/noto-serif-jp": "5.3.1",
+    "@fontsource-variable/noto-serif-kr": "5.3.1",
+    "@fontsource-variable/noto-serif-sc": "5.3.1",
+    "@fontsource-variable/noto-serif-tc": "5.3.1",
+    "@fontsource/google-sans-code": "5.3.2",
+    "allo-font": "1.0.3",
+    "astro": "^7.3.2",
+    "emdash": "^1.6.0",
+    "kysely": "0.29.9",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "sugar-high": "^2.7.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@cloudflare/workers-types": "^5.20260820.1",
+    "lightningcss": "^1.33.0",
+    "wrangler": "^4.125.0"
+  }
+}

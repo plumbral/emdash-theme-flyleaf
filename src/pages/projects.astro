@@ -1,0 +1,192 @@
+---
+import { t } from "../utils/locale";
+import { getCollectionInfo, getEmDashCollection } from "emdash";
+import { Image } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import Pagination from "../components/Pagination.astro";
+import { requireContent } from "../flyleaf/content";
+
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const projects = await getCollectionInfo("projects") ? requireContent(await getEmDashCollection("projects", {
+	status: "published",
+	orderBy: { published_at: "desc" },
+	limit: 24,
+	cursor,
+})) : { entries: [], cacheHint: { tags: ["projects"] }, nextCursor: undefined };
+if (Astro.cache?.enabled) {
+	Astro.cache.set(projects.cacheHint);
+}
+
+function githubLink(value?: string) {
+	if (!value) return null;
+	try {
+		const url = new URL(value);
+		return url.origin === "https://github.com" && !url.username && !url.password
+			? url.href
+			: null;
+	} catch {
+		return null;
+	}
+}
+---
+
+<Base title={t("projects")} description={t("projectsDesc")}>
+	<div class="container">
+		<header class="page-head">
+			<h1 class="page-head__title">{t("projects")}</h1>
+		</header>
+
+		{projects.entries.length > 0 ? (
+			<ul class="project-list" role="list">
+				{projects.entries.map((project) => {
+					const { title, icon, summary, github_url } = project.data;
+					const github = githubLink(github_url);
+					return (
+						<li>
+							<article class="project">
+								<div class="project__icon" aria-hidden="true" {...project.edit.icon}>
+									{icon ? (
+										<Image image={icon} alt="" width={88} height={88} />
+									) : (
+										<span>{Array.from(title.trim())[0]?.toLocaleUpperCase()}</span>
+									)}
+								</div>
+								<h2 class="project__title" {...project.edit.title}>{title}</h2>
+								<p class="project__summary" {...project.edit.summary}>{summary}</p>
+								{github && (
+									<a
+										class="project__link"
+										href={github}
+										aria-label={t("github", { name: title })}
+										{...project.edit.github_url}
+									>
+										GitHub <span aria-hidden="true">↗</span>
+									</a>
+								)}
+							</article>
+						</li>
+					);
+				})}
+			</ul>
+		) : (
+			<p class="empty-state">{cursor ? t("noMoreProjects") : t("noProjects")}</p>
+		)}
+
+		<Pagination basePath="/projects" cursor={cursor} nextCursor={projects.nextCursor} />
+	</div>
+</Base>
+
+<style>
+	.project-list {
+		list-style: none;
+	}
+
+	.project-list > li + li {
+		border-block-start: 1px solid var(--color-border-subtle);
+	}
+
+	.project {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas:
+			"icon title link"
+			"icon summary summary";
+		column-gap: var(--spacing-4);
+		row-gap: var(--spacing-1);
+		padding-block: var(--spacing-4);
+	}
+
+	.project-list > li:first-child .project {
+		padding-block-start: 0;
+	}
+
+	.project__icon {
+		grid-area: icon;
+		display: grid;
+		place-items: center;
+		align-self: start;
+		inline-size: 2.75rem;
+		aspect-ratio: 1;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		background: var(--color-fill);
+		color: var(--color-brand);
+		font-weight: var(--font-weight-heading);
+		overflow: hidden;
+	}
+
+	.project__icon :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.project__title {
+		grid-area: title;
+		align-self: center;
+		font-size: var(--font-size-lg);
+		overflow-wrap: anywhere;
+	}
+
+	.project__summary {
+		grid-area: summary;
+		color: var(--color-text-secondary);
+		font-size: var(--font-size-sm);
+		line-height: var(--leading-normal);
+		overflow-wrap: anywhere;
+	}
+
+	.project__link {
+		grid-area: link;
+		place-self: center end;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--spacing-1);
+		min-block-size: 2rem;
+		padding-inline: 0.55rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		color: var(--color-text-secondary);
+		font-size: var(--font-size-xs);
+		line-height: var(--leading-tight);
+		letter-spacing: 0;
+		white-space: nowrap;
+		transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+	}
+
+	.project__link:is(:hover, :focus-visible) {
+		color: var(--color-brand);
+		background-color: var(--color-tag-calm);
+		border-color: var(--color-border-strong);
+	}
+
+	.project__link span {
+		font-size: 0.85em;
+	}
+
+	@media (max-width: 30rem) {
+		.project {
+			column-gap: var(--spacing-3);
+		}
+
+		.project__icon {
+			inline-size: 2.5rem;
+		}
+	}
+
+	@media (pointer: coarse) {
+		.project__link {
+			min-block-size: 2.75rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.project__link span {
+			transition: translate var(--transition-fast);
+		}
+
+		.project__link:is(:hover, :focus-visible) span {
+			translate: 1px -1px;
+		}
+	}
+</style>

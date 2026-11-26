@@ -1,0 +1,38 @@
+---
+import type { MenuItem } from "emdash";
+import { t } from "../utils/locale";
+import MenuList from "./MenuList.astro";
+
+interface Props {
+	items: MenuItem[];
+	current: (url: string) => "page" | "true" | undefined;
+	parent?: string;
+}
+
+const { items, current, parent } = Astro.props;
+---
+
+<ul class={parent ? "site-menu__children" : "site-menu__root"} aria-label={parent ? t("submenu", { name: parent }) : undefined}>
+	{items.map(({ url, label, target, children }) => (
+		<li>
+			<a href={url} target={target} rel={target === "_blank" ? "noopener noreferrer" : undefined}
+				aria-current={current(url)}
+				data-page-prefetch={target !== "_blank" && /^\/(?:$|(?:posts|series|projects|pages|links|search)(?:[/?#]|$))/.test(url) ? "" : undefined}>{label}</a>
+			{children.length > 0 && <MenuList items={children} {current} parent={label} />}
+		</li>
+	))}
+</ul>
+
+<style>
+	ul {
+		list-style: none;
+	}
+
+	.site-menu__children {
+		display: grid;
+		gap: .35rem;
+		margin-block-start: .45rem;
+		padding-inline-start: .7rem;
+		border-inline-start: 1px solid var(--color-border);
+	}
+</style>

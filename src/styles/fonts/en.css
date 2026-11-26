@@ -1,0 +1,22 @@
+@import "allo-font/friendly";
+
+:root:lang(en) {
+	--font-body: "Allo", system-ui, sans-serif;
+	--font-weight-heading: 600;
+	--font-weight-display: 600;
+	--leading-relaxed: 1.7;
+	--tracking-tight: -0.015em;
+	--tracking-snug: 0em;
+	--tracking-body: 0em;
+}
+
+@media (width <= 40rem) {
+	:root:lang(en) .site-nav .site-menu__root {
+		row-gap: 0.25rem;
+	}
+
+	:root:lang(en) .site-nav a {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}

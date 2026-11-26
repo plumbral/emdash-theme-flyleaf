@@ -1,0 +1,415 @@
+---
+import { t } from "../utils/locale";
+export const prerender = false;
+
+import {
+	getTaxonomyTermsWithCacheHint,
+	SearchUnavailableError,
+	type SearchResponse,
+} from "emdash";
+import Base from "../layouts/Base.astro";
+import Pagination from "../components/Pagination.astro";
+import { escapeHtml, SEARCH_QUERY_LIMIT, searchFlyleaf } from "../flyleaf/search";
+
+const query = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, SEARCH_QUERY_LIMIT);
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+
+let searchResponse: SearchResponse = { items: [] };
+let searchUnavailable = false;
+if (query) {
+	try {
+		searchResponse = await searchFlyleaf(query, cursor);
+	} catch (error) {
+		if (!(error instanceof SearchUnavailableError)) throw error;
+		searchUnavailable = true;
+	}
+}
+
+const tagsResult = !query ? await getTaxonomyTermsWithCacheHint("tag") : null;
+if (Astro.cache?.enabled && tagsResult) Astro.cache.set(tagsResult.cacheHint);
+const tags = tagsResult?.data ?? [];
+const { items: results, nextCursor } = searchResponse;
+
+const rows = results.map((result) => {
+	const title = result.title ?? t("untitled");
+	const snippetIsTitle =
+		result.snippet?.replaceAll("<mark>", "").replaceAll("</mark>", "") ===
+		escapeHtml(title);
+	const prefix = result.collection === "pages" ? "/pages" : "/posts";
+	return {
+		path: `${prefix}/${encodeURIComponent(result.slug ?? result.id)}`,
+		collectionLabel: result.collection === "pages" ? t("page") : t("post"),
+		title,
+		titleHtml: snippetIsTitle ? result.snippet : undefined,
+		snippet: snippetIsTitle ? undefined : result.snippet,
+	};
+});
+
+const resultLabel = cursor ? "pageResults" : nextCursor ? "firstResults" : "resultsCount";
+const countLabel = t(resultLabel, { n: rows.length });
+---
+
+<Base
+	title={query ? `${t("search")} · ${query}` : t("search")}
+	description={t("searchDesc")}
+>
+	<div class="container">
+		<header class="page-head search-head">
+			<h1 class="page-head__title">{t("search")}</h1>
+			<form
+				method="get"
+				action="/search"
+				role="search"
+				aria-label={t("search")}
+				class="search-form"
+			>
+				<label for="search-query" class="search-form__label">
+					<span class="sr-only">{t("searchHint")}</span>
+					<svg
+						width="20"
+						height="20"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.65"
+						stroke-linecap="round"
+						aria-hidden="true"
+					>
+						<circle cx="11" cy="11" r="7" />
+						<path d="m20 20-3.5-3.5" />
+					</svg>
+				</label>
+				<input
+					id="search-query"
+					class="search-form__input"
+					type="search"
+					name="q"
+					value={query}
+					maxlength={SEARCH_QUERY_LIMIT}
+					placeholder={t("searchHint")}
+					enterkeyhint="search"
+					autofocus={!query}
+				/>
+				<button type="submit" class="btn search-form__submit">
+					{t("search")}
+					<svg
+						width="16"
+						height="16"
+						viewBox="0 0 20 20"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.6"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M4 10h11m-4-4 4 4-4 4" />
+					</svg>
+				</button>
+			</form>
+		</header>
+
+		{
+			!query && tags.length > 0 && (
+				<section class="search-tags" aria-labelledby="search-tags-heading">
+					<h2 id="search-tags-heading" class="search-section-title">{t("popularTags")}</h2>
+					<ul class="search-tags__list" role="list">
+						{tags.map((tag) => (
+							<li>
+								<a href={`/tag/${tag.slug}`} class="search-tag">
+									<span class="search-tag__hash" aria-hidden="true">#</span>
+									<span>{tag.label}</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			)
+		}
+
+		{
+			query && (
+				<section aria-label={t("results")}>
+					{rows.length === 0 ? (
+						<div class="search-empty">
+							<h2 class="search-section-title">
+								{searchUnavailable ? t("unavailable") : t("noResults", { name: query })}
+							</h2>
+							<p>{searchUnavailable ? t("retry") : t("shorterQuery")}</p>
+							<a href="/posts" class="btn btn--secondary">{t("archive")}</a>
+						</div>
+					) : (
+						<>
+							<div class="search-summary">
+								<h2 class="search-section-title">{query}</h2>
+								<p>{countLabel}</p>
+							</div>
+							<ol class="search-results" role="list">
+								{rows.map((row) => (
+									<li class="search-result">
+										<a href={row.path} class="search-result__link">
+											<div class="search-result__copy">
+												<span class="search-result__type">{row.collectionLabel}</span>
+												<h3 class="search-result__title">
+													{row.titleHtml ? (
+														<Fragment set:html={row.titleHtml} />
+													) : (
+														row.title
+													)}
+												</h3>
+												{row.snippet && (
+													<p class="search-result__snippet" set:html={row.snippet} />
+												)}
+											</div>
+											<svg
+												class="search-result__arrow"
+												width="18"
+												height="18"
+												viewBox="0 0 20 20"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="1.6"
+												stroke-linecap="round"
+												stroke-linejoin="round"
+												aria-hidden="true"
+											>
+												<path d="m8 5 5 5-5 5" />
+											</svg>
+										</a>
+									</li>
+								))}
+							</ol>
+						</>
+					)}
+					{!searchUnavailable && <Pagination basePath="/search" params={{ q: query }} {cursor} {nextCursor} />}
+				</section>
+			)
+		}
+	</div>
+</Base>
+
+<style>
+	.search-head {
+		margin-block-end: var(--spacing-5);
+	}
+
+	.search-form {
+		display: flex;
+		align-items: center;
+		gap: var(--spacing-2);
+		margin-block-start: var(--spacing-5);
+		padding: var(--spacing-1);
+		padding-inline-start: var(--spacing-3);
+		border: 1px solid var(--color-border-strong);
+		border-radius: calc(var(--radius-lg) + var(--spacing-1));
+		background: var(--color-surface);
+		transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+	}
+
+	.search-form:focus-within {
+		border-color: var(--color-brand);
+		box-shadow: 0 0 0 2px var(--color-brand-ring);
+	}
+
+	.search-form__label {
+		display: flex;
+		flex: none;
+		align-items: center;
+		color: var(--color-muted);
+		cursor: text;
+	}
+
+	.search-form__input {
+		flex: 1;
+		align-self: stretch;
+		min-inline-size: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--color-text);
+		font-size: var(--font-size-sm);
+		line-height: var(--leading-normal);
+		-webkit-appearance: none;
+		appearance: none;
+	}
+
+	.search-form__input::placeholder {
+		color: var(--color-muted);
+		opacity: 1;
+	}
+
+	.search-form__input:focus {
+		outline: none;
+	}
+
+	.search-form__submit {
+		flex: none;
+		min-block-size: 2.75rem;
+		padding-inline: clamp(0.65rem, 2vw, 0.9rem);
+	}
+
+	.search-form__submit:focus-visible {
+		outline-color: var(--color-on-brand);
+		outline-offset: -4px;
+	}
+
+	.search-section-title {
+		font-size: var(--font-size-sm);
+		overflow-wrap: anywhere;
+	}
+
+	.search-tags {
+		display: grid;
+		gap: var(--spacing-3);
+	}
+
+	.search-tags__list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-2);
+		list-style: none;
+	}
+
+	.search-tags__list li {
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+
+	.search-tag {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.35em;
+		padding: 0.35rem 0.65rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		background: var(--color-surface);
+		color: var(--color-text-secondary);
+		font-size: var(--font-size-xs);
+		line-height: var(--leading-snug);
+		overflow-wrap: anywhere;
+		transition:
+			background-color var(--transition-fast),
+			border-color var(--transition-fast),
+			color var(--transition-fast);
+	}
+
+	.search-tag__hash {
+		color: var(--color-muted);
+	}
+
+	.search-tag:is(:hover, :focus-visible) {
+		background: var(--color-tag-calm);
+		border-color: var(--color-brand-ring);
+		color: var(--color-brand);
+	}
+
+	.search-summary {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--spacing-1) var(--spacing-4);
+		margin-block-end: var(--spacing-3);
+	}
+
+	.search-summary h2 {
+		min-inline-size: 0;
+	}
+
+	.search-results {
+		list-style: none;
+		border-block-start: 1px solid var(--color-border);
+	}
+
+	.search-result {
+		border-block-end: 1px solid var(--color-border-subtle);
+	}
+
+	.search-result__link {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--spacing-3);
+		padding-block: var(--spacing-4);
+		color: inherit;
+	}
+
+	.search-result__copy {
+		display: grid;
+		gap: var(--spacing-1);
+	}
+
+	.search-result__type,
+	.search-summary p,
+	.search-empty p {
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+	}
+
+	.search-result__arrow {
+		color: var(--color-muted);
+		transition: color var(--transition-fast);
+	}
+
+	.search-result__title {
+		font-size: var(--font-size-lg);
+		line-height: var(--leading-snug);
+		color: var(--color-text);
+		overflow-wrap: anywhere;
+		transition: color var(--transition-fast);
+	}
+
+	.search-result__link:is(:hover, :focus-visible) :is(.search-result__title, .search-result__arrow) {
+		color: var(--color-brand);
+	}
+
+	.search-result__snippet {
+		font-size: var(--font-size-sm);
+		line-height: var(--leading-normal);
+		color: var(--color-text-secondary);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+
+	.search-results :global(mark) {
+		padding: 0 3px;
+		border-radius: 2px;
+		background: var(--color-tag-bg);
+		color: var(--color-brand);
+	}
+
+	.search-empty {
+		display: grid;
+		justify-items: start;
+		gap: var(--spacing-2);
+	}
+
+	.search-empty .btn {
+		margin-block-start: var(--spacing-1);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.search-form__submit svg {
+			transition: translate var(--transition-fast);
+		}
+
+		.search-result__arrow {
+			transition: color var(--transition-fast), translate var(--transition-fast);
+		}
+
+		.search-form__submit:is(:hover, :focus-visible) svg,
+		.search-result__link:is(:hover, :focus-visible) .search-result__arrow {
+			translate: 2px 0;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.search-form:focus-within {
+			outline: 2px solid Highlight;
+			outline-offset: 2px;
+		}
+	}
+</style>

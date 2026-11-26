@@ -1,0 +1,50 @@
+---
+import { markdownToPortableText } from "emdash/client";
+import { PortableText } from "emdash/ui";
+import HighlightedCode from "../components/HighlightedCode.astro";
+import { t } from "../utils/locale";
+
+interface Props {
+	node: { title?: string; markdown?: string };
+}
+
+const { node } = Astro.props;
+const title = typeof node.title === "string" ? node.title.trim() : "";
+const markdown = typeof node.markdown === "string" ? node.markdown.trim() : "";
+const body = markdownToPortableText(markdown).filter((block) =>
+	["block", "code", "table"].includes(block._type),
+);
+---
+
+{body.length > 0 && (
+	<details class="flyleaf-disclosure">
+		<summary>{title || t("foldBlock")}</summary>
+		<div class="prose flyleaf-disclosure__body">
+			<PortableText value={body} components={{ type: { code: HighlightedCode } }} />
+		</div>
+	</details>
+)}
+
+<style>
+	.flyleaf-disclosure {
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		background: var(--color-surface);
+	}
+
+	.flyleaf-disclosure summary {
+		min-height: 2.75rem;
+		padding: 0.65rem 1rem;
+		color: var(--color-text);
+		font-weight: var(--font-weight-heading);
+		cursor: pointer;
+	}
+
+	.flyleaf-disclosure[open] summary {
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.flyleaf-disclosure__body {
+		padding: 1rem;
+	}
+</style>

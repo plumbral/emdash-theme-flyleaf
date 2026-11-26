@@ -1,0 +1,373 @@
+---
+import { t } from "../utils/locale";
+import { DEFAULT_SKETCH_SIZE, sketchColors, sketchSizes, SKETCH_HEIGHT, SKETCH_WIDTH } from "../utils/comment-sketch";
+
+---
+<div class="comment-editor" data-comment-tools data-full={t("sketchFull")} data-too-long={t("commentWithSketchTooLong")} hidden>
+	<div class="comment-editor__header">
+		<div class="comment-editor__tabs" role="tablist" aria-label={t("leaveComment")}>
+			<button id="comment-mode-text" type="button" role="tab" data-editor-mode="text" aria-selected="true" aria-controls="comment-editor-text">{t("commentText")}</button>
+			<button id="comment-mode-sketch" type="button" role="tab" data-editor-mode="sketch" aria-selected="false" aria-controls="comment-editor-sketch" tabindex="-1">{t("commentSketch")}</button>
+		</div>
+		<span class="comment-editor__attachment" data-sketch-attached role="status" hidden>{t("sketchAttached")}</span>
+	</div>
+
+	<div class="comment-editor__text" role="tabpanel" id="comment-editor-text" aria-labelledby="comment-mode-text" data-comment-text></div>
+
+	<div class="comment-editor__sketch" role="tabpanel" id="comment-editor-sketch" aria-labelledby="comment-mode-sketch" data-comment-sketch hidden>
+		<div class="comment-editor__pens">
+			<div class="comment-editor__swatches" role="group" aria-label={t("sketchColor")}>
+				{sketchColors.map(({ label, paint }, index) => (
+					<button type="button" data-pen-color={index} aria-label={t(label)} title={t(label)}
+						aria-pressed={index === 0} style={`--pen-paint: ${paint}`}>
+						<span aria-hidden="true"></span>
+					</button>
+				))}
+			</div>
+			<div class="comment-editor__widths" role="group" aria-label={t("sketchPen")}>
+				{sketchSizes.map(({ label, width }, index) => (
+					<button type="button" data-pen-size={index} aria-label={t(label)} title={t(label)}
+						aria-pressed={index === DEFAULT_SKETCH_SIZE} style={`--pen-dot: ${4 + width * 2}px`}>
+						<span aria-hidden="true"></span>
+					</button>
+				))}
+			</div>
+		</div>
+		<svg data-sketch-board viewBox={`0 0 ${SKETCH_WIDTH} ${SKETCH_HEIGHT}`} role="img" aria-label={t("commentSketch")}>
+			<g data-sketch-ink fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
+		</svg>
+		<div class="comment-editor__footer">
+			<p data-sketch-status aria-live="polite">{t("sketchHint")}</p>
+			<button type="button" data-sketch-undo disabled>{t("sketchUndo")}</button>
+			<button type="button" data-sketch-clear disabled>{t("sketchClear")}</button>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { DEFAULT_SKETCH_SIZE, encodeCommentSketch, sketchColors, sketchSizes, type SketchStroke, MAX_SKETCH_POINTS, MAX_SKETCH_STROKES, SKETCH_HEIGHT, SKETCH_WIDTH, sketchPath, type Sketch, type SketchPoint } from "../utils/comment-sketch";
+
+	for (const tools of document.querySelectorAll<HTMLElement>("[data-comment-tools]")) {
+		const composer = tools.closest(".discussion__composer");
+		const form = composer?.querySelector<HTMLFormElement>("form[data-ec-comment-form]");
+		const text = form?.querySelector<HTMLTextAreaElement>("textarea[name=body]");
+		const status = form?.querySelector<HTMLElement>(".ec-comment-form-status");
+		const submit = form?.querySelector<HTMLButtonElement>(".ec-comment-form-submit");
+		const textPanel = tools.querySelector<HTMLElement>("[data-comment-text]");
+		const sketchPanel = tools.querySelector<HTMLElement>("[data-comment-sketch]");
+		const board = tools.querySelector<SVGSVGElement>("[data-sketch-board]");
+		const ink = board?.querySelector("[data-sketch-ink]");
+		const attached = tools.querySelector<HTMLElement>("[data-sketch-attached]");
+		const message = tools.querySelector<HTMLElement>("[data-sketch-status]");
+		const undo = tools.querySelector<HTMLButtonElement>("[data-sketch-undo]");
+		const clear = tools.querySelector<HTMLButtonElement>("[data-sketch-clear]");
+		if (!form || !text || !status || !submit || !textPanel || !sketchPanel || !board || !ink || !attached || !message || !undo || !clear) continue;
+
+		const hint = message.textContent ?? "";
+		const maxLength = text.maxLength;
+		const sketch: Sketch = [];
+		let active: { id: number; stroke: SketchStroke; path: SVGPathElement } | undefined;
+		let color = 0;
+		let size = DEFAULT_SKETCH_SIZE;
+		let count = 0;
+		let attachment = "";
+		const tabs = [...tools.querySelectorAll<HTMLButtonElement>("[data-editor-mode]")];
+
+		const colors = [...tools.querySelectorAll<HTMLButtonElement>("[data-pen-color]")];
+		const sizes = [...tools.querySelectorAll<HTMLButtonElement>("[data-pen-size]")];
+		const selectPen = (group: HTMLButtonElement[], button: HTMLButtonElement) => {
+			for (const item of group) item.setAttribute("aria-pressed", String(item === button));
+		};
+		for (const button of colors) {
+			button.addEventListener("click", () => {
+				const index = Number(button.dataset.penColor);
+				if (!sketchColors[index]) return;
+				color = index;
+				selectPen(colors, button);
+			});
+		}
+		for (const button of sizes) {
+			button.addEventListener("click", () => {
+				const index = Number(button.dataset.penSize);
+				if (!sketchSizes[index]) return;
+				size = index;
+				selectPen(sizes, button);
+			});
+		}
+
+		const selectMode = (drawing: boolean) => {
+			textPanel.hidden = drawing;
+			sketchPanel.hidden = !drawing;
+			for (const tab of tabs) {
+				const selected = drawing === (tab.dataset.editorMode === "sketch");
+				tab.setAttribute("aria-selected", String(selected));
+				tab.tabIndex = selected ? 0 : -1;
+			}
+		};
+
+		const validateText = () => {
+			text.setCustomValidity(text.value.length > text.maxLength ? (tools.dataset.tooLong ?? "") : "");
+		};
+
+		const update = () => {
+			attachment = encodeCommentSketch(sketch);
+			text.required = !attachment;
+			text.maxLength = maxLength - (attachment ? attachment.length + 2 : 0);
+			validateText();
+			attached.hidden = !attachment;
+			undo.disabled = clear.disabled = !attachment;
+			const help = count >= MAX_SKETCH_POINTS || sketch.length >= MAX_SKETCH_STROKES ? (tools.dataset.full ?? hint) : hint;
+			if (message.textContent !== help) message.textContent = help;
+		};
+
+		const stop = () => {
+			if (!active) return;
+			const { id } = active;
+			active = undefined;
+			if (board.hasPointerCapture(id)) board.releasePointerCapture(id);
+		};
+
+		const eraseAll = () => {
+			stop();
+			count = 0;
+			sketch.length = 0;
+			ink.replaceChildren();
+			update();
+		};
+
+		const pointAt = (event: PointerEvent): SketchPoint => {
+			const box = board.getBoundingClientRect();
+			const x = Math.round((event.clientX - box.left) / box.width * SKETCH_WIDTH);
+			const y = Math.round((event.clientY - box.top) / box.height * SKETCH_HEIGHT);
+			return [Math.max(0, Math.min(SKETCH_WIDTH - 1, x)), Math.max(0, Math.min(SKETCH_HEIGHT - 1, y))];
+		};
+
+		for (const tab of tabs) {
+			tab.addEventListener("click", () => {
+				stop();
+				selectMode(tab.dataset.editorMode === "sketch");
+			});
+			tab.addEventListener("keydown", (event) => {
+				if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+				event.preventDefault();
+				const drawing = event.key === "End" || (event.key !== "Home" && tab.dataset.editorMode === "text");
+				stop();
+				selectMode(drawing);
+				tabs.find((item) => item.tabIndex === 0)?.focus();
+			});
+		}
+		text.addEventListener("invalid", () => selectMode(false));
+
+		board.addEventListener("pointerdown", (event) => {
+			if (event.button !== 0 || submit.disabled || active || count >= MAX_SKETCH_POINTS || sketch.length >= MAX_SKETCH_STROKES) return;
+			const stroke: SketchStroke = { points: [pointAt(event)], color, size };
+			const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+			path.setAttribute("d", sketchPath(stroke.points));
+			path.style.stroke = sketchColors[color].paint;
+			path.setAttribute("stroke-width", String(sketchSizes[size].width));
+			ink.appendChild(path);
+			sketch.push(stroke);
+			count++;
+			active = { id: event.pointerId, stroke, path };
+			board.setPointerCapture(event.pointerId);
+			update();
+		});
+		board.addEventListener("pointermove", (event) => {
+			if (!active || active.id !== event.pointerId || count >= MAX_SKETCH_POINTS) return;
+			const point = pointAt(event);
+			const last = active.stroke.points.at(-1)!;
+			if (Math.hypot(point[0] - last[0], point[1] - last[1]) < 3) return;
+			active.stroke.points.push(point);
+			count++;
+			active.path.setAttribute("d", sketchPath(active.stroke.points));
+			update();
+		});
+		for (const name of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+			board.addEventListener(name, (event) => { if (active?.id === event.pointerId) stop(); });
+		}
+
+		undo.addEventListener("click", () => {
+			if (submit.disabled) return;
+			stop();
+			const last = sketch.pop();
+			if (!last) return;
+			count -= last.points.length;
+			ink.lastElementChild?.remove();
+			update();
+		});
+		clear.addEventListener("click", () => { if (!submit.disabled) eraseAll(); });
+		text.addEventListener("input", validateText);
+		form.addEventListener("formdata", (event) => {
+			if (!attachment) return;
+			const comment = text.value.trimEnd();
+			event.formData.set("body", comment ? comment + "\n\n" + attachment : attachment);
+		});
+		new MutationObserver(() => {
+			if (status.classList.contains("ec-comment-form-success")) {
+				eraseAll();
+				selectMode(false);
+			}
+		}).observe(status, { attributes: true, attributeFilter: ["class"] });
+
+		const field = text.closest("label");
+		if (!field?.parentNode) continue;
+		text.id = "comment-text-body";
+		text.placeholder = field.textContent?.trim() ?? "";
+		field.htmlFor = text.id;
+		field.classList.add("sr-only");
+		field.parentNode.insertBefore(tools, field.nextSibling);
+		textPanel.appendChild(text);
+		tools.hidden = false;
+	}
+</script>
+
+<style>
+	.comment-editor {
+		min-width: 0;
+		margin-block-start: .65rem;
+		border: 1px solid var(--color-border-strong);
+		border-radius: var(--radius-lg);
+		background: var(--color-bg);
+	}
+
+	.comment-editor:focus-within {
+		border-color: color-mix(in srgb, var(--color-brand) 55%, var(--color-border));
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 14%, transparent);
+	}
+
+	.comment-editor__header,
+	.comment-editor__footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .25rem .55rem;
+		padding-inline: .7rem;
+		color: var(--color-muted);
+		font-size: .82rem;
+	}
+
+	.comment-editor__header {
+		justify-content: space-between;
+		border-block-end: 1px solid var(--color-border);
+	}
+
+	.comment-editor__tabs {
+		display: flex;
+		align-items: center;
+		gap: .75rem;
+	}
+
+	.comment-editor button {
+		min-height: 2.25rem;
+		padding-inline: .2rem;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.comment-editor__tabs button {
+		margin-block-end: -1px;
+		border-block-end: 2px solid transparent;
+	}
+
+	.comment-editor__tabs button[aria-selected="true"] {
+		border-block-end-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+
+	.comment-editor button:hover { color: var(--color-brand); }
+	.comment-editor button:disabled { opacity: .45; cursor: default; }
+	.comment-editor button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+	.comment-editor__text :global(textarea) {
+		display: block;
+		width: 100%;
+		min-height: 7rem;
+		padding: .75rem .85rem;
+		resize: vertical;
+		border: 0;
+		outline: none;
+		background: transparent;
+		color: var(--color-text);
+		font: inherit;
+		font-size: 1rem;
+		line-height: 1.55;
+	}
+
+	.comment-editor__pens {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: .15rem .7rem;
+		padding: .3rem .65rem;
+		border-block-end: 1px solid var(--color-border);
+		background: color-mix(in srgb, var(--color-surface) 62%, var(--color-bg));
+	}
+
+	.comment-editor__swatches,
+	.comment-editor__widths {
+		display: flex;
+		align-items: center;
+		gap: .18rem;
+	}
+
+	.comment-editor__pens button {
+		display: grid;
+		place-items: center;
+		width: 1.85rem;
+		min-height: 1.85rem;
+		padding: 0;
+		border-radius: 50%;
+	}
+
+	.comment-editor__pens button:is(:hover, [aria-pressed="true"]) {
+		background: var(--color-fill);
+	}
+
+	.comment-editor__swatches span,
+	.comment-editor__widths span {
+		display: block;
+		border-radius: 50%;
+	}
+
+	.comment-editor__swatches span {
+		width: .85rem;
+		height: .85rem;
+		background: var(--pen-paint);
+	}
+
+	.comment-editor__swatches button[aria-pressed="true"] span {
+		outline: 1px solid var(--pen-paint);
+		outline-offset: 3px;
+	}
+
+	.comment-editor__widths span {
+		width: var(--pen-dot);
+		height: var(--pen-dot);
+		background: currentColor;
+	}
+
+	.comment-editor__widths button[aria-pressed="true"] {
+		color: var(--color-brand);
+		box-shadow: inset 0 0 0 1px var(--color-border-strong);
+	}
+
+	.comment-editor__sketch svg {
+		display: block;
+		width: 100%;
+		aspect-ratio: 1.92;
+		color: var(--color-brand);
+		cursor: crosshair;
+		touch-action: none;
+		user-select: none;
+	}
+
+	.comment-editor__footer {
+		border-block-start: 1px solid var(--color-border);
+	}
+
+	.comment-editor__footer p { flex: 1 1 10rem; }
+</style>

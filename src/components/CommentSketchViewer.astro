@@ -1,0 +1,102 @@
+---
+import { t } from "../utils/locale";
+---
+
+<dialog class="sketch-viewer" data-sketch-viewer aria-label={t("commentSketch")}>
+	<div class="sketch-viewer__content">
+		<header>
+			<span>{t("commentSketch")}</span>
+			<button type="button" data-sketch-viewer-close aria-label={t("imageClose")} autofocus>
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+					<path d="m6 6 12 12M18 6 6 18" />
+				</svg>
+			</button>
+		</header>
+		<div class="sketch-viewer__sheet" data-sketch-viewer-sheet></div>
+	</div>
+</dialog>
+
+<script>
+	const viewer = document.querySelector<HTMLDialogElement>("[data-sketch-viewer]");
+	const sheet = viewer?.querySelector<HTMLElement>("[data-sketch-viewer-sheet]");
+	const close = viewer?.querySelector<HTMLButtonElement>("[data-sketch-viewer-close]");
+
+	if (viewer && sheet && close && typeof viewer.showModal === "function") {
+		let opener: HTMLButtonElement | undefined;
+		for (const preview of document.querySelectorAll<HTMLButtonElement>("[data-sketch-preview]")) {
+			preview.addEventListener("click", () => {
+				const drawing = preview.querySelector("svg");
+				if (!drawing || viewer.open) return;
+				sheet.replaceChildren(drawing.cloneNode(true));
+				opener = preview;
+				viewer.showModal();
+			});
+		}
+
+		close.addEventListener("click", () => viewer.close());
+		viewer.addEventListener("click", (event) => {
+			if (event.target === viewer) viewer.close();
+		});
+		viewer.addEventListener("close", () => {
+			sheet.replaceChildren();
+			opener?.focus({ preventScroll: true });
+		});
+	}
+</script>
+
+<style>
+	.sketch-viewer {
+		position: fixed;
+		inset: 0;
+		width: min(46rem, calc(100% - 2rem));
+		max-height: calc(100dvh - 2rem);
+		margin: auto;
+		padding: 0;
+		overflow: auto;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-surface-raised);
+		color: var(--color-text);
+	}
+
+	.sketch-viewer::backdrop { background: rgb(15 17 22 / 0.64); }
+
+	.sketch-viewer__content header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: .45rem .7rem .45rem 1rem;
+		border-block-end: 1px solid var(--color-border);
+		color: var(--color-muted);
+		font-size: .86rem;
+	}
+
+	.sketch-viewer__content button {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--color-text-secondary);
+		cursor: pointer;
+	}
+
+	.sketch-viewer__content button:is(:hover, :focus-visible) { background: var(--color-fill); }
+
+	.sketch-viewer__sheet {
+		padding: clamp(.65rem, 2vw, 1.35rem);
+		background: var(--color-surface);
+	}
+
+	.sketch-viewer__sheet :global(svg) { display: block; width: 100%; height: auto; }
+
+	@media (prefers-reduced-motion: no-preference) {
+		.sketch-viewer[open] { animation: sketch-open 220ms cubic-bezier(.18, .87, .32, 1) both; }
+		@keyframes sketch-open {
+			from { opacity: 0; transform: translateY(5px) scale(.97); }
+		}
+	}
+</style>

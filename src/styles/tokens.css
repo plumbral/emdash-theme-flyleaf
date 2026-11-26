@@ -1,0 +1,128 @@
+@layer base {
+	:root {
+		color-scheme: light dark;
+
+		--color-bg: light-dark(#f5f4ed, #141413);
+		--color-surface: light-dark(#faf9f5, #20201e);
+		--color-surface-raised: light-dark(#fffefa, #282825);
+		--color-fill: light-dark(#e8e6dc, #2c2c29);
+		--color-fill-strong: light-dark(#dedbcf, #383834);
+		--color-code-bg: light-dark(#f0eee6, #1e1e1c);
+		--color-bg-subtle: var(--color-surface);
+
+		--color-text: light-dark(#141413, #f5f4ed);
+		--color-text-warm: light-dark(#3d3d3a, #dedbd0);
+		--color-text-secondary: light-dark(#504e49, #c4c1b6);
+		--color-muted: light-dark(#6b6a64, #9a978d);
+
+		--color-border: light-dark(#e5e3d8, #2e2e2b);
+		--color-border-subtle: light-dark(#ebe9df, #252522);
+		--color-border-strong: light-dark(#dedbcf, #3d3d39);
+
+		--color-brand: light-dark(#1b365d, #84aad6);
+		--color-brand-solid: light-dark(#1b365d, #2d5a8a);
+		--color-brand-hover: light-dark(#2d5a8a, #9ec0e6);
+		--color-on-brand: #faf9f5;
+		--color-brand-ring: color-mix(in srgb, var(--color-brand) 22%, transparent);
+
+		--color-tag-calm: light-dark(#eef2f7, #1c2633);
+		--color-tag-bg: light-dark(#e4ecf5, #213042);
+
+		--color-media-outline: light-dark(#dedbcf, #343430);
+		--color-shadow: light-dark(rgb(20 20 19 / 0.06), rgb(0 0 0 / 0.36));
+
+		--emdash-search-bg: var(--color-surface);
+		--emdash-search-text: var(--color-text);
+		--emdash-search-muted: var(--color-muted);
+		--emdash-search-border: var(--color-border);
+		--emdash-search-hover: var(--color-fill);
+		--emdash-search-highlight: var(--color-brand);
+
+		--font-heading: var(--font-body);
+		--font-ui:
+			"PingFang SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+			"Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+		--font-weight-body: 400;
+		--font-weight-heading: 500;
+		--font-weight-display: 500;
+
+		--font-size-xs: 0.8125rem;
+		--font-size-sm: 0.875rem;
+		--font-size-base: 1rem;
+		--font-size-prose: 1.0625rem;
+		--font-size-lg: 1.125rem;
+		--font-size-xl: 1.3125rem;
+		--font-size-2xl: 1.5rem;
+		--font-size-3xl: 1.875rem;
+		--font-size-display: clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem);
+
+		--leading-tight: 1.22;
+		--leading-snug: 1.38;
+		--leading-dense: 1.45;
+		--leading-normal: 1.6;
+		--leading-relaxed: 1.78;
+
+		--tracking-tight: 0.01em;
+		--tracking-snug: 0.015em;
+		--tracking-body: 0.02em;
+		--tracking-wide: 0.05em;
+
+		--spacing-1: 0.25rem;
+		--spacing-2: 0.5rem;
+		--spacing-3: 0.75rem;
+		--spacing-4: 1rem;
+		--spacing-5: 1.25rem;
+		--spacing-6: 1.5rem;
+		--spacing-8: 2rem;
+		--spacing-10: 2.5rem;
+		--spacing-12: 3rem;
+		--spacing-16: 4rem;
+
+		--container-width: 46rem;
+		--content-width: 42.5rem;
+		--container-padding: clamp(1.25rem, 4vw, 1.75rem);
+
+		--radius-xs: 3px;
+		--radius-sm: 4px;
+		--radius: 6px;
+		--radius-lg: 8px;
+
+		--ease-out: cubic-bezier(0.2, 0, 0, 1);
+		--transition-fast: 150ms var(--ease-out);
+		--transition-base: 220ms var(--ease-out);
+
+		--avatar-size-xs: 18px;
+		--avatar-size-sm: 22px;
+		--avatar-size-md: 28px;
+		--avatar-size-lg: 36px;
+
+		--shadow-float: 0 8px 24px var(--color-shadow);
+	}
+
+	@supports not (color: light-dark(#000, #fff)) {
+		:root {
+			color-scheme: light;
+			--color-bg: #f5f4ed;
+			--color-surface: #faf9f5;
+			--color-surface-raised: #fffefa;
+			--color-fill: #e8e6dc;
+			--color-fill-strong: #dedbcf;
+			--color-code-bg: #f0eee6;
+			--color-text: #141413;
+			--color-text-warm: #3d3d3a;
+			--color-text-secondary: #504e49;
+			--color-muted: #6b6a64;
+			--color-border: #e5e3d8;
+			--color-border-subtle: #ebe9df;
+			--color-border-strong: #dedbcf;
+			--color-brand: #1b365d;
+			--color-brand-solid: #1b365d;
+			--color-brand-hover: #2d5a8a;
+			--color-on-brand: #faf9f5;
+			--color-tag-calm: #eef2f7;
+			--color-tag-bg: #e4ecf5;
+			--color-media-outline: #dedbcf;
+			--color-shadow: rgb(20 20 19 / 0.06);
+		}
+	}
+}

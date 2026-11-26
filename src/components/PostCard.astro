@@ -1,0 +1,206 @@
+---
+import { t } from "../utils/locale";
+import type { ContentEntry, InferCollectionData } from "emdash";
+import { Image } from "emdash/ui";
+import { imageSlot } from "../utils/image-size";
+import { formatDate } from "../utils/locale";
+
+interface Props {
+	post: ContentEntry<InferCollectionData<"posts">>;
+	category?: { slug: string; label: string } | null;
+	variant?: "row" | "compact";
+	dateStyle?: "monthDay" | "short";
+	headingLevel?: 2 | 3;
+	showExcerpt?: boolean;
+	showThumbnail?: boolean;
+	timeZone?: string;
+}
+
+const {
+	post,
+	category = null,
+	variant = "row",
+	dateStyle = "monthDay",
+	headingLevel = 3,
+	showExcerpt,
+	showThumbnail = false,
+	timeZone,
+} = Astro.props;
+
+const Heading = `h${headingLevel}` as const;
+const href = `/posts/${encodeURIComponent(post.id)}`;
+const title = post.data.title || t("untitled");
+const publishedAt = post.data.publishedAt ?? null;
+const thumbnail = showThumbnail ? post.data.featured_image : null;
+const showSummary = showExcerpt ?? (variant !== "compact" || Boolean(thumbnail));
+---
+
+<article class:list={["post-item", `post-item--${variant}`, {
+	"post-item--full-date": dateStyle === "short",
+	"post-item--illustrated": thumbnail,
+}]}>
+	<a href={href} class="post-item__link" data-page-prefetch>
+		<span class="post-item__date">
+			{publishedAt ? (
+				<time datetime={publishedAt.toISOString()}>
+					{formatDate(publishedAt, dateStyle, timeZone)}
+				</time>
+			) : (
+				<span>—</span>
+			)}
+		</span>
+		<div class="post-item__body">
+			<div class="post-item__head">
+				<Heading class="post-item__title" {...post.edit.title}>
+					{title}
+				</Heading>
+				{variant === "compact" && category && (
+					<span class="post-item__cat">{category.label}</span>
+				)}
+			</div>
+			{showSummary && post.data.excerpt && (
+				<p class="post-item__excerpt" {...post.edit.excerpt}>
+					{post.data.excerpt}
+				</p>
+			)}
+		</div>
+		{thumbnail && (
+			<span class="post-item__thumb" aria-hidden="true">
+				<Image image={thumbnail} {...imageSlot(thumbnail, 224)} alt="" sizes="(max-width: 640px) 72px, 112px" />
+			</span>
+		)}
+	</a>
+</article>
+
+<style>
+	.post-item__link {
+		display: grid;
+		--post-date-width: 4.5rem;
+		grid-template-columns: var(--post-date-width) minmax(0, 1fr);
+		align-items: baseline;
+		column-gap: 1.25rem;
+		padding-block: 1rem;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.post-item--full-date .post-item__link {
+		--post-date-width: 7rem;
+	}
+	.post-item--illustrated .post-item__link {
+		grid-template-columns: var(--post-date-width) minmax(0, 1fr) 7rem;
+		padding-block: 0.9rem;
+	}
+
+	.post-item__thumb {
+		align-self: center;
+		display: block;
+		overflow: hidden;
+		border-radius: var(--radius-xs);
+		outline: 1px solid var(--color-border);
+		outline-offset: -1px;
+	}
+
+	.post-item__thumb :global(img) {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+	}
+
+	.post-item--compact .post-item__link {
+		padding-block: 0.7rem;
+	}
+
+	.post-item__date {
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+		font-variant-numeric: lining-nums tabular-nums;
+		white-space: nowrap;
+	}
+
+	.post-item__body {
+		min-width: 0;
+		transition: translate var(--transition-base);
+	}
+
+	.post-item__head {
+		display: flex;
+		align-items: baseline;
+		gap: var(--spacing-3);
+	}
+
+	.post-item__title {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+		font-family: var(--font-heading);
+		font-size: var(--font-size-lg);
+		font-weight: var(--font-weight-heading);
+		line-height: 1.45;
+		color: var(--color-text);
+		transition: color var(--transition-fast);
+	}
+
+	.post-item--compact .post-item__title {
+		font-size: var(--font-size-base);
+	}
+
+	.post-item__link:is(:hover, :focus-visible) .post-item__title {
+		color: var(--color-brand);
+	}
+
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.post-item__link:hover .post-item__body {
+			translate: 3px 0;
+		}
+	}
+
+	.post-item__cat {
+		margin-inline-start: auto;
+		flex-shrink: 0;
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+	}
+
+	.post-item__excerpt {
+		margin-top: 0.28rem;
+		font-size: var(--font-size-sm);
+		line-height: 1.65;
+		color: var(--color-text-secondary);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	.post-item--compact .post-item__excerpt {
+		font-size: var(--font-size-xs);
+		line-height: 1.55;
+	}
+
+	.post-item__excerpt[data-emdash-editing] {
+		display: block;
+		-webkit-line-clamp: unset;
+		overflow: visible;
+	}
+
+	@media (max-width: 640px) {
+		.post-item .post-item__link {
+			grid-template-columns: max-content minmax(0, 1fr);
+			column-gap: 0.85rem;
+			padding-block: 0.9rem;
+		}
+
+		.post-item--illustrated .post-item__link {
+			grid-template-columns: max-content minmax(0, 1fr) 4.5rem;
+		}
+
+		.post-item__title {
+			font-size: var(--font-size-base);
+		}
+
+		.post-item__cat {
+			display: none;
+		}
+	}
+</style>

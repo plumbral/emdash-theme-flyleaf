@@ -1,0 +1,36 @@
+name: Check Flyleaf
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  locale:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [zh-CN, zh-TW, ja, ko, en]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run locale -- "$FLYLEAF_LOCALE"
+        env:
+          FLYLEAF_LOCALE: ${{ matrix.locale }}
+      - run: npx emdash seed --validate
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Check the Cloudflare Worker bundle
+        if: matrix.locale == 'zh-CN'
+        run: npx --no-install wrangler deploy --dry-run
+      - name: Initialize and check the site
+        run: |
+          node node_modules/astro/bin/astro.mjs dev --host 127.0.0.1 --port 4321 --strictPort > "$RUNNER_TEMP/flyleaf.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          node scripts/smoke.mjs http://127.0.0.1:4321 || { tail -n 90 "$RUNNER_TEMP/flyleaf.log"; exit 1; }

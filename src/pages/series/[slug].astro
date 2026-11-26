@@ -1,0 +1,89 @@
+---
+import { decodeSlug, getCollectionInfo, getEmDashEntry, getSeoMeta, getSiteSettingsWithCacheHint } from "emdash";
+import Base from "../../layouts/Base.astro";
+import Pagination from "../../components/Pagination.astro";
+import { getSeriesPage, getSeriesWindow } from "../../flyleaf/series";
+import { requireContent } from "../../flyleaf/content";
+import { t } from "../../utils/locale";
+import { publicSiteOrigin, resolveBlogSiteIdentity } from "../../utils/site-identity";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug || !await getCollectionInfo("series")) return Astro.rewrite("/404");
+
+const { entry: series, cacheHint } = requireContent(await getEmDashEntry("series", slug));
+if (!series || typeof series.data.id !== "string") return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const title = typeof series.data.title === "string" ? series.data.title : t("untitled");
+const excerpt = typeof series.data.excerpt === "string" ? series.data.excerpt : undefined;
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const [page, settings] = await Promise.all([
+	getSeriesPage(series.data.id, Astro.cache, cursor),
+	getSiteSettingsWithCacheHint(),
+]);
+if (Astro.cache?.enabled) Astro.cache.set(settings.cacheHint);
+const firstPostId = page.entries[0]?.data.id;
+const start = cursor && firstPostId ? (await getSeriesWindow(series.data.id, firstPostId, Astro.cache))?.position : undefined;
+
+const { siteTitle } = resolveBlogSiteIdentity(settings.data);
+const seo = getSeoMeta(series, {
+	siteTitle,
+	siteUrl: publicSiteOrigin(Astro, settings.data),
+	path: Astro.url.pathname.replace(/\/$/, ""),
+});
+---
+
+<Base
+	title={seo.title}
+	pageTitle={seo.ogTitle}
+	description={seo.description ?? excerpt}
+	canonical={seo.canonical}
+	robots={seo.robots}
+	content={{ collection: "series", id: series.data.id, slug }}
+>
+	<div class="container">
+		<header class="page-head">
+			<a class="series-back" href="/series"><span aria-hidden="true">←</span> {t("seriesList")}</a>
+			<h1 class="page-head__title" {...series.edit.title}>{title}</h1>
+			{excerpt && <p class="page-head__desc" {...series.edit.excerpt}>{excerpt}</p>}
+		</header>
+		{page.entries.length ? (
+			<ol class="series-posts" start={start}>
+				{page.entries.map((post) => (
+					<li><a href={`/posts/${encodeURIComponent(post.id)}`}>{post.data.title || t("untitled")}</a></li>
+				))}
+			</ol>
+		) : (
+			<p class="empty-state">{t("seriesNoPosts")}</p>
+		)}
+		<Pagination basePath={`/series/${encodeURIComponent(series.id)}`} {cursor} nextCursor={page.nextCursor} />
+	</div>
+</Base>
+
+<style>
+	.series-back {
+		display: inline-block;
+		margin-bottom: 0.75rem;
+		font-size: var(--font-size-sm);
+	}
+
+	.series-posts {
+		padding-inline-start: 1.75rem;
+	}
+
+	.series-posts li {
+		padding-inline-start: 0.45rem;
+	}
+
+	.series-posts li::marker {
+		color: var(--color-muted);
+		font-size: var(--font-size-sm);
+	}
+
+	.series-posts a {
+		display: block;
+		padding-block: 0.7rem;
+		border-bottom: 1px solid var(--color-border);
+		overflow-wrap: anywhere;
+	}
+</style>

@@ -1,0 +1,170 @@
+---
+import { siteTimeZone, t, yearInTimeZone } from "../../utils/locale";
+import {
+	getEmDashCollection,
+	getTaxonomyTermsWithCacheHint,
+	getSiteSettingsWithCacheHint,
+} from "emdash";
+import Base from "../../layouts/Base.astro";
+import PostCard from "../../components/PostCard.astro";
+import Pagination from "../../components/Pagination.astro";
+import CategoryLinks from "../../components/CategoryLinks.astro";
+import { requireContent } from "../../flyleaf/content";
+
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const [{ entries: posts, cacheHint, nextCursor }, categoriesResult, settings] =
+	await Promise.all([
+		getEmDashCollection("posts", {
+			orderBy: { published_at: "desc" },
+			limit: 40,
+			cursor,
+		}).then(requireContent),
+		getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
+		getSiteSettingsWithCacheHint(),
+	]);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(cacheHint);
+	Astro.cache.set(categoriesResult.cacheHint);
+	Astro.cache.set(settings.cacheHint);
+}
+
+const categories = categoriesResult.data;
+const timeZone = siteTimeZone(settings.data.timezone);
+const groupsMap = new Map<string, typeof posts>();
+
+for (const post of posts) {
+	const year = post.data.publishedAt
+		? yearInTimeZone(post.data.publishedAt, timeZone)
+		: t("undated");
+	const list = groupsMap.get(year) ?? [];
+	list.push(post);
+	groupsMap.set(year, list);
+}
+
+const yearGroups = [...groupsMap.entries()].map(([year, items]) => ({
+	year,
+	items,
+}));
+---
+
+<Base title={t("archive")} description={t("archiveDesc")}>
+	<div class="container">
+		<header class="page-head">
+			<h1 class="page-head__title">{t("archive")}</h1>
+			<CategoryLinks categories={categories} activePath="/posts" />
+		</header>
+
+		{
+			posts.length === 0 ? (
+				<div class="empty-state">
+					<h2 class="empty-state__title">
+						{cursor ? t("noMore") : t("noPosts")}
+					</h2>
+					<p class="empty-state__text">
+						{cursor
+							? t("endArchive")
+							: t("archiveEmpty")}
+					</p>
+					{cursor && (
+						<div class="empty-state__actions">
+							<a href="/posts" class="btn btn--ghost">
+								{t("first")}
+							</a>
+						</div>
+					)}
+				</div>
+			) : (
+				<div class="archive-years">
+					{yearGroups.length > 1 && (
+						<nav class="year-index" aria-label={t("archiveYears")}>
+							<ul>
+								{yearGroups.map(({ year }) => <li><a href={`#year-${encodeURIComponent(year)}`}>{year}</a></li>)}
+							</ul>
+						</nav>
+					)}
+					{yearGroups.map(({ year, items }) => (
+						<section class="year-group" aria-labelledby={`year-${year}`}>
+							<div class="year-group__head">
+								<h2 id={`year-${year}`} class="year-group__title">
+									{year}
+								</h2>
+								<span class="year-group__count">{t("postCount", { n: items.length })}</span>
+							</div>
+							<ol class="post-list">
+								{items.map((post) => (
+									<li>
+										<PostCard
+											post={post}
+											variant="compact"
+											dateStyle="short"
+											{timeZone}
+										/>
+									</li>
+								))}
+							</ol>
+						</section>
+					))}
+					<Pagination basePath="/posts" cursor={cursor} nextCursor={nextCursor} />
+				</div>
+			)
+		}
+	</div>
+</Base>
+
+<style>
+	.archive-years {
+		display: grid;
+		gap: var(--spacing-10);
+	}
+
+	.year-index ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-2) var(--spacing-6);
+		list-style: none;
+	}
+
+	.year-index a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--color-muted);
+		text-underline-offset: 0.23em;
+	}
+
+	.year-index a:is(:hover, :focus-visible) {
+		color: var(--color-brand);
+		text-decoration: underline;
+	}
+
+	.year-group__head {
+		display: flex;
+		align-items: center;
+		gap: var(--spacing-3);
+		margin-bottom: var(--spacing-2);
+	}
+
+	.year-group__head::after {
+		content: "";
+		order: 1;
+		flex: 1;
+		block-size: 1px;
+		background: var(--color-border);
+	}
+
+	.year-group__title {
+		font-family: var(--font-heading);
+		font-size: 1.25rem;
+		font-weight: var(--font-weight-heading);
+		color: var(--color-brand);
+		font-variant-numeric: lining-nums tabular-nums;
+	}
+
+	.year-group__count {
+		order: 2;
+		font-size: 0.75rem;
+		color: var(--color-muted);
+		font-variant-numeric: lining-nums tabular-nums;
+	}
+</style>

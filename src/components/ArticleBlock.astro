@@ -1,0 +1,11 @@
+---
+import { Block } from "emdash/ui";
+
+type Props = Parameters<typeof Block>[0];
+const { node } = Astro.props;
+const headingId = (node.style === "h2" || node.style === "h3") && node._key
+	? `section-${encodeURIComponent(node._key)}`
+	: undefined;
+---
+
+<Block {...Astro.props} {...headingId ? { id: headingId } : {}}><slot /></Block>

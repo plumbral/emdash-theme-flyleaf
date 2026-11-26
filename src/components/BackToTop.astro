@@ -1,0 +1,83 @@
+---
+import { t } from "../utils/locale";
+
+const label = t("backToTop");
+---
+
+<div class="back-to-top-position" data-back-to-top-position>
+	<button class="back-to-top" type="button" aria-label={label} title={label} hidden>
+		<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path d="M12 19V5m-6 6 6-6 6 6" />
+		</svg>
+	</button>
+</div>
+
+<script>
+	const position = document.querySelector<HTMLElement>("[data-back-to-top-position]");
+	const button = position?.querySelector<HTMLButtonElement>(".back-to-top");
+	if (position && button) {
+		const main = document.getElementById("main");
+		const positionButton = () => {
+			if (!main) return;
+			const gutter = document.documentElement.clientWidth - main.getBoundingClientRect().right;
+			position.style.setProperty("--back-to-top-gutter", `${gutter}px`);
+		};
+
+		const updateVisibility = () => {
+			button.hidden = window.scrollY < window.innerHeight;
+		};
+
+		window.addEventListener("scroll", updateVisibility, { passive: true });
+		window.addEventListener("resize", () => {
+			positionButton();
+			updateVisibility();
+		});
+		button.addEventListener("click", () => {
+			main?.focus({ preventScroll: true });
+			window.scrollTo({ top: 0 });
+		});
+		positionButton();
+		updateVisibility();
+	}
+</script>
+
+<style>
+	.back-to-top-position {
+		position: fixed;
+		right: max(clamp(1rem, 3vw, 3rem), calc(env(safe-area-inset-right) + 0.5rem));
+		bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem));
+		z-index: 10;
+		width: 2.75rem;
+		height: 2.75rem;
+		pointer-events: none;
+	}
+
+	.back-to-top {
+		width: 100%;
+		height: 100%;
+		pointer-events: auto;
+		padding: 0;
+		border: 1px solid var(--color-border-strong);
+		border-radius: 50%;
+		background: var(--color-surface);
+		color: var(--color-muted);
+		cursor: pointer;
+	}
+
+	.back-to-top:not([hidden]) {
+		display: grid;
+		place-items: center;
+	}
+
+	.back-to-top:hover {
+		border-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+
+	@media (min-width: 1400px) {
+		.back-to-top-position {
+			right: max(1rem, calc(var(--back-to-top-gutter, 0px) - 6rem));
+			bottom: 2rem;
+		}
+	}
+</style>

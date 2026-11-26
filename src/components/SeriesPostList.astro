@@ -1,0 +1,25 @@
+---
+import type { PostLink } from "../flyleaf/content";
+import { t } from "../utils/locale";
+
+interface Props {
+	posts: PostLink[];
+	currentIndex: number;
+}
+
+const { posts, currentIndex } = Astro.props;
+---
+
+<ol class="article-nav__list" role="list">
+	{posts.map((post, index) => (
+		<li>
+			<a
+				class="article-nav__link"
+				href={`/posts/${encodeURIComponent(post.slug)}`}
+				aria-current={index === currentIndex ? "page" : undefined}
+			>
+				{post.title || t("untitled")}
+			</a>
+		</li>
+	))}
+</ol>

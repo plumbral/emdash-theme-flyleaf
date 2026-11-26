@@ -1,0 +1,617 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"defaultLocale": "zh-TW",
+	"meta": {
+		"name": "Flyleaf",
+		"description": "適合長文與作品集的 EmDash 主題",
+		"author": "Flyleaf"
+	},
+	"settings": {
+		"title": "Flyleaf",
+		"tagline": "記錄想法、經驗與作品。"
+	},
+	"collections": [
+		{
+			"slug": "friends",
+			"label": "友站連結",
+			"labelSingular": "友站",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "網站名稱",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "website",
+					"label": "網址",
+					"type": "url",
+					"required": true
+				},
+				{
+					"slug": "summary",
+					"label": "簡介",
+					"type": "text"
+				},
+				{
+					"slug": "icon",
+					"label": "網站圖示",
+					"type": "image"
+				}
+			]
+		},
+		{
+			"slug": "posts",
+			"label": "所有文章",
+			"labelSingular": "文章",
+			"urlPattern": "/posts/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"commentsEnabled": true,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "標題",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "封面圖片（選填）",
+					"type": "image"
+				},
+				{
+					"slug": "show_home_thumbnail",
+					"label": "在首頁顯示封面縮圖",
+					"type": "boolean"
+				},
+				{
+					"slug": "content",
+					"label": "內文",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "摘要",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "series",
+					"label": "所屬系列",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "獨立頁面",
+			"labelSingular": "页面",
+			"urlPattern": "/pages/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "頁面標題",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "flyleaf_template",
+					"label": "頁面範本",
+					"type": "select",
+					"defaultValue": "一般頁面",
+					"validation": {
+						"options": [
+							"一般頁面",
+							"文章彙整",
+							"系列",
+							"作品集",
+							"友站連結",
+							"RSS"
+						]
+					}
+				},
+				{
+					"slug": "content",
+					"label": "頁面內文",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "projects",
+			"label": "作品集",
+			"labelSingular": "作品",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "作品名稱",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "icon",
+					"label": "作品圖示",
+					"type": "image"
+				},
+				{
+					"slug": "summary",
+					"label": "簡介",
+					"type": "text",
+					"required": true
+				},
+				{
+					"slug": "github_url",
+					"label": "GitHub 連結",
+					"type": "url"
+				}
+			]
+		},
+		{
+			"slug": "series",
+			"label": "系列",
+			"labelSingular": "系列",
+			"urlPattern": "/series/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "標題",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "系列簡介",
+					"type": "text"
+				},
+				{
+					"slug": "articles",
+					"label": "系列文章",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		}
+	],
+	"relations": [
+		{
+			"slug": "flyleaf_series_articles",
+			"parentCollection": "series",
+			"childCollection": "posts",
+			"parentLabel": "系列",
+			"parentLabelSingular": "系列",
+			"childLabel": "系列文章",
+			"maxParentsPerChild": 1
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "分類專欄",
+			"labelSingular": "分類",
+			"hierarchical": true,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "engineering",
+					"label": "工程與架構"
+				},
+				{
+					"slug": "design",
+					"label": "設計與排版"
+				},
+				{
+					"slug": "essays",
+					"label": "隨筆與筆記"
+				}
+			]
+		},
+		{
+			"name": "tag",
+			"label": "主題標籤",
+			"labelSingular": "標籤",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "craft",
+					"label": "軟體開發"
+				},
+				{
+					"slug": "typography",
+					"label": "中文排版"
+				},
+				{
+					"slug": "minimalism",
+					"label": "極簡設計"
+				},
+				{
+					"slug": "cloudflare",
+					"label": "邊緣運算"
+				},
+				{
+					"slug": "astro",
+					"label": "Astro"
+				},
+				{
+					"slug": "notes",
+					"label": "閱讀筆記"
+				}
+			]
+		}
+	],
+	"bylines": [
+		{
+			"id": "demo-author",
+			"slug": "demo-author",
+			"displayName": "示範作者"
+		}
+	],
+	"menus": [
+		{
+			"name": "blogroll",
+			"label": "友站連結",
+			"items": []
+		},
+		{
+			"name": "primary",
+			"label": "主選單",
+			"items": [
+				{
+					"type": "custom",
+					"label": "首頁",
+					"url": "/"
+				},
+				{
+					"type": "custom",
+					"label": "所有文章",
+					"url": "/posts"
+				},
+				{
+					"type": "custom",
+					"label": "系列",
+					"url": "/series"
+				},
+				{
+					"type": "custom",
+					"label": "作品",
+					"url": "/projects"
+				},
+				{
+					"type": "page",
+					"label": "工具",
+					"ref": "uses"
+				},
+				{
+					"type": "page",
+					"label": "關於",
+					"ref": "about"
+				}
+			]
+		},
+		{
+			"name": "footer",
+			"label": "頁尾選單",
+			"items": [
+				{
+					"type": "custom",
+					"label": "友站連結",
+					"url": "/links"
+				},
+				{
+					"type": "custom",
+					"label": "RSS",
+					"url": "/rss.xml"
+				}
+			]
+		}
+	],
+	"content": {
+		"posts": [
+			{
+				"id": "typography-demo",
+				"slug": "typography-demo",
+				"status": "published",
+				"bylines": [
+					{
+						"byline": "demo-author"
+					}
+				],
+				"data": {
+					"title": "有意識地保留留白",
+					"excerpt": "留白讓文章的節奏更清楚，也讓讀者容易找到下一段。",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "opening",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "opening-text",
+									"text": "留白讓文章的節奏更清楚，也讓讀者容易找到下一段。"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "spacing",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "spacing-text",
+									"text": "可以先調整內文行距，再檢查手機上每行的字數。"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "intro",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "intro-text",
+									"text": "以下是一組適合閱讀的 CSS 起點。"
+								}
+							]
+						},
+						{
+							"_type": "code",
+							"_key": "css",
+							"filename": "reading.css",
+							"language": "css",
+							"code": ".prose {\n  font-size: 1.125rem;\n  line-height: 1.75;\n}"
+						}
+					]
+				},
+				"taxonomies": {
+					"category": [
+						"design"
+					],
+					"tag": [
+						"typography"
+					]
+				}
+			},
+			{
+				"id": "code-reading-demo",
+				"slug": "code-reading-demo",
+				"status": "published",
+				"data": {
+					"title": "讓程式碼範例更好讀",
+					"excerpt": "在技術文章裡，用短片段呈現核心想法，並將完整設定放在可展開的區塊。",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "code-demo-intro",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-intro-text",
+									"text": "在技術文章裡，用短片段呈現核心想法，並將完整設定放在可展開的區塊。",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-first",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-first-text",
+									"text": "安排範例的順序",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "flyleafDisclosure",
+							"_key": "example-disclosure",
+							"title": "排版設定範例",
+							"markdown": "在調整版面時，先保留一段真實的測試文字。\n\n- 檢查中英混排\n  - 留意數字與標點周圍的間距\n- 用手機閱讀\n\n> 用真實段落檢查設定。\n\n```css\n.prose {\n  line-height: 1.78;\n}\n```"
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-second",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-second-text",
+									"text": "留一個讀者能複製的完整片段",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-copy",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-copy-text",
+									"text": "把需要查閱的細節放在範例之後，讓讀者可以順著正文讀完。",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "flyleafArticleReference",
+							"_key": "related-reading",
+							"id": "$ref:typography-demo"
+						}
+					]
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "flyleaf-archive",
+				"slug": "flyleaf-archive",
+				"status": "published",
+				"data": {
+					"title": "文章彙整",
+					"flyleaf_template": "文章彙整"
+				}
+			},
+			{
+				"id": "flyleaf-series",
+				"slug": "flyleaf-series",
+				"status": "published",
+				"data": {
+					"title": "系列",
+					"flyleaf_template": "系列"
+				}
+			},
+			{
+				"id": "flyleaf-projects",
+				"slug": "flyleaf-projects",
+				"status": "published",
+				"data": {
+					"title": "作品",
+					"flyleaf_template": "作品集"
+				}
+			},
+			{
+				"id": "flyleaf-links",
+				"slug": "flyleaf-links",
+				"status": "published",
+				"data": {
+					"title": "友站連結",
+					"flyleaf_template": "友站連結"
+				}
+			},
+			{
+				"id": "flyleaf-rss",
+				"slug": "flyleaf-rss",
+				"status": "published",
+				"data": {
+					"title": "RSS",
+					"flyleaf_template": "RSS"
+				}
+			},
+			{
+				"id": "about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "關於",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "about",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "about-text",
+									"text": "這是主題的示範頁面。你可以在管理後台換成自己的介紹。"
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "uses",
+				"slug": "uses",
+				"status": "published",
+				"data": {
+					"title": "寫作與開發工具",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "uses",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "uses-text",
+									"text": "每天用的工具不用很多，順手就好。"
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"projects": [
+			{
+				"id": "field-notes",
+				"slug": "field-notes",
+				"status": "published",
+				"data": {
+					"title": "Flyleaf",
+					"summary": "以 EmDash 和 Astro 打造的部落格主題，提供文章排版、系列導覽、作品集與讀者互動。"
+				}
+			}
+		],
+		"series": [
+			{
+				"id": "readable-blog",
+				"slug": "readable-blog",
+				"status": "published",
+				"data": {
+					"title": "獨立部落格的閱讀設計",
+					"excerpt": "從中文字體到程式碼範例，記錄讓文章更好讀的做法。",
+					"articles": [
+						"$ref:typography-demo",
+						"$ref:code-reading-demo"
+					]
+				}
+			}
+		]
+	}
+}

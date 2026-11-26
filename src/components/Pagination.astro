@@ -1,0 +1,63 @@
+---
+import { t } from "../utils/locale";
+interface Props {
+	basePath: string;
+	cursor?: string;
+	nextCursor?: string;
+	params?: Record<string, string>;
+}
+
+const { basePath, cursor, nextCursor, params } = Astro.props;
+const query = new URLSearchParams(params);
+const first = query.size ? `${basePath}?${query}` : basePath;
+if (nextCursor) query.set("cursor", nextCursor);
+---
+
+{
+	(cursor || nextCursor) && (
+		<nav class="pagination" aria-label={t("pagination")}>
+			{cursor ? (
+				<a href={first} class="pagination__link">
+					{t("first")}
+				</a>
+			) : (
+				<span />
+			)}
+			{nextCursor && (
+				<a
+					href={`${basePath}?${query}`}
+					class="pagination__link pagination__link--next"
+				>
+					{t("next")}
+				</a>
+			)}
+		</nav>
+	)
+}
+
+<style>
+	.pagination {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--spacing-4);
+		margin-top: var(--spacing-8);
+		padding-top: var(--spacing-5);
+		border-top: 1px solid var(--color-border);
+		font-size: var(--font-size-sm);
+	}
+
+	.pagination__link {
+		color: var(--color-text-secondary);
+		text-decoration: none;
+		transition: color var(--transition-fast);
+	}
+
+	.pagination__link:hover {
+		color: var(--color-brand);
+	}
+
+	.pagination__link--next {
+		margin-inline-start: auto;
+	}
+</style>

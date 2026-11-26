@@ -1,0 +1,53 @@
+---
+import { getCollectionInfo, getEmDashCollection } from "emdash";
+import Pagination from "../../components/Pagination.astro";
+import Base from "../../layouts/Base.astro";
+import { t } from "../../utils/locale";
+import { requireContent } from "../../flyleaf/content";
+
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const { entries, cacheHint, nextCursor } = await getCollectionInfo("series") ? requireContent(await getEmDashCollection("series", {
+	cursor,
+	limit: 24,
+	orderBy: { published_at: "desc" },
+})) : { entries: [], cacheHint: { tags: ["series"] }, nextCursor: undefined };
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+---
+
+<Base title={t("seriesList")}>
+	<div class="container">
+		<header class="page-head"><h1 class="page-head__title">{t("seriesList")}</h1></header>
+		{entries.length ? (
+			<ul class="post-list series-list">
+				{entries.map((series) => (
+					<li>
+						<a href={`/series/${encodeURIComponent(series.id)}`}>
+							<h2 class="series-list__title">{typeof series.data.title === "string" ? series.data.title : t("untitled")}</h2>
+							{typeof series.data.excerpt === "string" && series.data.excerpt && <p>{series.data.excerpt}</p>}
+						</a>
+					</li>
+				))}
+			</ul>
+		) : (
+			<p class="empty-state">{cursor ? t("noMore") : t("seriesEmpty")}</p>
+		)}
+		<Pagination basePath="/series" cursor={cursor} nextCursor={nextCursor} />
+	</div>
+</Base>
+
+<style>
+	.series-list a {
+		display: block;
+		padding-block: 1rem;
+	}
+
+	.series-list__title {
+		font-size: var(--font-size-lg);
+	}
+
+	.series-list p {
+		margin-top: 0.3rem;
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+	}
+</style>

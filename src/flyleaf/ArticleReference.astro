@@ -1,0 +1,60 @@
+---
+import { getEmDashEntry } from "emdash";
+import { getSiteLocale, t } from "../utils/locale";
+import { requireContent } from "./content";
+
+interface Props {
+	node: { id?: string };
+}
+
+const id = Astro.props.node.id;
+const result = typeof id === "string" && id
+	? requireContent(await getEmDashEntry("posts", id, { locale: getSiteLocale() }))
+	: null;
+if (result && Astro.cache?.enabled) Astro.cache.set(result.cacheHint);
+
+const post = result?.entry;
+const visible = post?.data.status === "published" && post.data.slug;
+---
+
+{visible && post && (
+	<a class="flyleaf-reference" href={`/posts/${encodeURIComponent(post.id)}`}>
+		<span class="flyleaf-reference__title">
+			{post.data.title || t("untitled")}
+			<span aria-hidden="true">↗</span>
+		</span>
+		{post.data.excerpt && <span class="flyleaf-reference__excerpt">{post.data.excerpt}</span>}
+	</a>
+)}
+
+<style>
+	.flyleaf-reference {
+		display: block;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		background: var(--color-surface);
+		color: var(--color-text);
+		text-decoration: none;
+		transition: border-color var(--transition-fast);
+	}
+
+	.flyleaf-reference:is(:hover, :focus-visible) {
+		border-color: var(--color-brand);
+	}
+
+	.flyleaf-reference__title {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.75rem;
+		color: var(--color-brand);
+		font-weight: var(--font-weight-heading);
+	}
+
+	.flyleaf-reference__excerpt {
+		display: block;
+		margin-top: 0.25rem;
+		color: var(--color-text-secondary);
+		font-size: var(--font-size-sm);
+	}
+</style>

@@ -1,0 +1,90 @@
+---
+import { siteTimeZone, t } from "../../utils/locale";
+import {
+	getTaxonomyTermsWithCacheHint,
+	getEmDashCollection,
+	getSiteSettingsWithCacheHint,
+	decodeSlug,
+} from "emdash";
+import Base from "../../layouts/Base.astro";
+import PostCard from "../../components/PostCard.astro";
+import Pagination from "../../components/Pagination.astro";
+import { requireContent } from "../../flyleaf/content";
+
+const slug = decodeSlug(Astro.params.slug);
+const termsResult = await getTaxonomyTermsWithCacheHint("tag", {
+	includeCounts: false,
+});
+const allTags = termsResult.data;
+const term = slug ? allTags.find((item) => item.slug === slug) : null;
+
+if (!term) {
+	return Astro.rewrite("/404");
+}
+
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const [result, settings] = await Promise.all([
+	getEmDashCollection("posts", {
+		where: { tag: term.slug },
+		orderBy: { published_at: "desc" },
+		limit: 30,
+		cursor,
+	}).then(requireContent),
+	getSiteSettingsWithCacheHint(),
+]);
+const { entries: posts, cacheHint, nextCursor } = result;
+const timeZone = siteTimeZone(settings.data.timezone);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(termsResult.cacheHint);
+	Astro.cache.set(cacheHint);
+	Astro.cache.set(settings.cacheHint);
+}
+---
+
+<Base
+	title={`#${term.label}`}
+	description={t("tagged", { name: term.label })}
+>
+	<div class="container">
+		<header class="page-head">
+			<h1 class="page-head__title">#{term.label}</h1>
+			<p class="page-head__desc">
+				{term.description || t("tagged", { name: term.label })}
+			</p>
+			<div class="page-head__meta">
+				<a href="/posts">{t("backPosts")}</a>
+			</div>
+		</header>
+
+		{
+			posts.length > 0 ? (
+				<>
+					<ol class="post-list">
+						{posts.map((post) => (
+							<li>
+								<PostCard post={post} variant="row" dateStyle="short" {timeZone} />
+							</li>
+						))}
+					</ol>
+					<Pagination
+						basePath={`/tag/${term.slug}`}
+						cursor={cursor}
+						nextCursor={nextCursor}
+					/>
+				</>
+			) : (
+				<div class="empty-state">
+					<h2 class="empty-state__title">
+						{cursor ? t("noMore") : t("noTag")}
+					</h2>
+					<div class="empty-state__actions">
+						<a href="/posts" class="btn btn--ghost">
+							{t("browsePosts")}
+						</a>
+					</div>
+				</div>
+			)
+		}
+	</div>
+</Base>

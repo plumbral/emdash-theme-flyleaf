@@ -1,0 +1,617 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"defaultLocale": "ko",
+	"meta": {
+		"name": "Flyleaf",
+		"description": "긴 글과 작업물을 위한 EmDash 테마",
+		"author": "Flyleaf"
+	},
+	"settings": {
+		"title": "Flyleaf",
+		"tagline": "생각과 경험, 작업을 기록합니다."
+	},
+	"collections": [
+		{
+			"slug": "friends",
+			"label": "블로그 링크",
+			"labelSingular": "링크",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "사이트 이름",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "website",
+					"label": "URL",
+					"type": "url",
+					"required": true
+				},
+				{
+					"slug": "summary",
+					"label": "소개",
+					"type": "text"
+				},
+				{
+					"slug": "icon",
+					"label": "사이트 아이콘",
+					"type": "image"
+				}
+			]
+		},
+		{
+			"slug": "posts",
+			"label": "모든 글",
+			"labelSingular": "글",
+			"urlPattern": "/posts/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"commentsEnabled": true,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "제목",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "대표 이미지(선택)",
+					"type": "image"
+				},
+				{
+					"slug": "show_home_thumbnail",
+					"label": "홈에 표지 썸네일 표시",
+					"type": "boolean"
+				},
+				{
+					"slug": "content",
+					"label": "본문",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "요약",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "series",
+					"label": "소속 연재",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "독립 페이지",
+			"labelSingular": "页面",
+			"urlPattern": "/pages/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "페이지 제목",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "flyleaf_template",
+					"label": "페이지 템플릿",
+					"type": "select",
+					"defaultValue": "일반 페이지",
+					"validation": {
+						"options": [
+							"일반 페이지",
+							"글 목록",
+							"연재",
+							"작업물",
+							"블로그 링크",
+							"RSS"
+						]
+					}
+				},
+				{
+					"slug": "content",
+					"label": "페이지 본문",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "projects",
+			"label": "작업물",
+			"labelSingular": "작업물",
+			"routable": false,
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "작업물 이름",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "icon",
+					"label": "작업물 아이콘",
+					"type": "image"
+				},
+				{
+					"slug": "summary",
+					"label": "소개",
+					"type": "text",
+					"required": true
+				},
+				{
+					"slug": "github_url",
+					"label": "GitHub 링크",
+					"type": "url"
+				}
+			]
+		},
+		{
+			"slug": "series",
+			"label": "연재",
+			"labelSingular": "연재",
+			"urlPattern": "/series/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "제목",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "연재 소개",
+					"type": "text"
+				},
+				{
+					"slug": "articles",
+					"label": "연재 글 순서",
+					"type": "reference",
+					"validation": {
+						"relation": "flyleaf_series_articles"
+					}
+				}
+			]
+		}
+	],
+	"relations": [
+		{
+			"slug": "flyleaf_series_articles",
+			"parentCollection": "series",
+			"childCollection": "posts",
+			"parentLabel": "연재",
+			"parentLabelSingular": "연재",
+			"childLabel": "연재 글 순서",
+			"maxParentsPerChild": 1
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "분류",
+			"labelSingular": "분류",
+			"hierarchical": true,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "engineering",
+					"label": "개발과 설계"
+				},
+				{
+					"slug": "design",
+					"label": "디자인과 타이포그래피"
+				},
+				{
+					"slug": "essays",
+					"label": "에세이와 노트"
+				}
+			]
+		},
+		{
+			"name": "tag",
+			"label": "태그",
+			"labelSingular": "태그",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "craft",
+					"label": "소프트웨어 개발"
+				},
+				{
+					"slug": "typography",
+					"label": "타이포그래피"
+				},
+				{
+					"slug": "minimalism",
+					"label": "미니멀 디자인"
+				},
+				{
+					"slug": "cloudflare",
+					"label": "엣지 컴퓨팅"
+				},
+				{
+					"slug": "astro",
+					"label": "Astro"
+				},
+				{
+					"slug": "notes",
+					"label": "독서 노트"
+				}
+			]
+		}
+	],
+	"bylines": [
+		{
+			"id": "demo-author",
+			"slug": "demo-author",
+			"displayName": "예시 작성자"
+		}
+	],
+	"menus": [
+		{
+			"name": "blogroll",
+			"label": "블로그 링크",
+			"items": []
+		},
+		{
+			"name": "primary",
+			"label": "주 메뉴",
+			"items": [
+				{
+					"type": "custom",
+					"label": "홈",
+					"url": "/"
+				},
+				{
+					"type": "custom",
+					"label": "모든 글",
+					"url": "/posts"
+				},
+				{
+					"type": "custom",
+					"label": "연재",
+					"url": "/series"
+				},
+				{
+					"type": "custom",
+					"label": "작업물",
+					"url": "/projects"
+				},
+				{
+					"type": "page",
+					"label": "도구",
+					"ref": "uses"
+				},
+				{
+					"type": "page",
+					"label": "소개",
+					"ref": "about"
+				}
+			]
+		},
+		{
+			"name": "footer",
+			"label": "푸터 메뉴",
+			"items": [
+				{
+					"type": "custom",
+					"label": "블로그 링크",
+					"url": "/links"
+				},
+				{
+					"type": "custom",
+					"label": "RSS",
+					"url": "/rss.xml"
+				}
+			]
+		}
+	],
+	"content": {
+		"posts": [
+			{
+				"id": "typography-demo",
+				"slug": "typography-demo",
+				"status": "published",
+				"bylines": [
+					{
+						"byline": "demo-author"
+					}
+				],
+				"data": {
+					"title": "글에 여백을 주는 법",
+					"excerpt": "여백은 생각이 바뀌는 지점을 보여 주고 다음 문단을 찾기 쉽게 합니다.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "opening",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "opening-text",
+									"text": "여백은 생각이 바뀌는 지점을 보여 주고 다음 문단을 찾기 쉽게 합니다."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "spacing",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "spacing-text",
+									"text": "먼저 줄 간격을 조정하고 휴대전화에서 한 줄 길이를 확인합니다."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "intro",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "intro-text",
+									"text": "긴 글을 읽기 편하게 만드는 CSS 예시입니다."
+								}
+							]
+						},
+						{
+							"_type": "code",
+							"_key": "css",
+							"filename": "reading.css",
+							"language": "css",
+							"code": ".prose {\n  font-size: 1.125rem;\n  line-height: 1.75;\n}"
+						}
+					]
+				},
+				"taxonomies": {
+					"category": [
+						"design"
+					],
+					"tag": [
+						"typography"
+					]
+				}
+			},
+			{
+				"id": "code-reading-demo",
+				"slug": "code-reading-demo",
+				"status": "published",
+				"data": {
+					"title": "코드 예제를 읽기 쉽게 구성하기",
+					"excerpt": "기술 글에는 핵심이 담긴 짧은 예제를 먼저 두고, 선택 사항은 접기 영역에 넣습니다.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "code-demo-intro",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-intro-text",
+									"text": "기술 글에는 핵심이 담긴 짧은 예제를 먼저 두고, 선택 사항은 접기 영역에 넣습니다.",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-first",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-first-text",
+									"text": "동작하는 예제를 먼저 보여 주기",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "flyleafDisclosure",
+							"_key": "example-disclosure",
+							"title": "글자 배치 설정 예제",
+							"markdown": "읽기 레이아웃을 조정하기 전에 실제 문단을 하나 준비합니다.\n\n- 한글과 영문이 섞인 문장 확인\n  - 숫자와 문장 부호 주변 간격 살피기\n- 휴대전화에서도 같은 문단 읽기\n\n> 실제 문단으로 설정을 점검합니다.\n\n```css\n.prose {\n  line-height: 1.78;\n}\n```"
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-second",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-second-text",
+									"text": "복사할 수 있는 예제를 하나 남기기",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "block",
+							"_key": "code-demo-copy",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "code-demo-copy-text",
+									"text": "실제 프로젝트에서 예제를 실행할 수 있도록 맥락을 덧붙이고, 상세 설정은 본문 뒤에 배치합니다.",
+									"marks": []
+								}
+							],
+							"markDefs": []
+						},
+						{
+							"_type": "flyleafArticleReference",
+							"_key": "related-reading",
+							"id": "$ref:typography-demo"
+						}
+					]
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "flyleaf-archive",
+				"slug": "flyleaf-archive",
+				"status": "published",
+				"data": {
+					"title": "글 목록",
+					"flyleaf_template": "글 목록"
+				}
+			},
+			{
+				"id": "flyleaf-series",
+				"slug": "flyleaf-series",
+				"status": "published",
+				"data": {
+					"title": "연재",
+					"flyleaf_template": "연재"
+				}
+			},
+			{
+				"id": "flyleaf-projects",
+				"slug": "flyleaf-projects",
+				"status": "published",
+				"data": {
+					"title": "작업물",
+					"flyleaf_template": "작업물"
+				}
+			},
+			{
+				"id": "flyleaf-links",
+				"slug": "flyleaf-links",
+				"status": "published",
+				"data": {
+					"title": "블로그 링크",
+					"flyleaf_template": "블로그 링크"
+				}
+			},
+			{
+				"id": "flyleaf-rss",
+				"slug": "flyleaf-rss",
+				"status": "published",
+				"data": {
+					"title": "RSS",
+					"flyleaf_template": "RSS"
+				}
+			},
+			{
+				"id": "about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "소개",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "about",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "about-text",
+									"text": "이 페이지는 예시입니다. 관리 화면에서 자신의 소개로 바꿀 수 있습니다."
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "uses",
+				"slug": "uses",
+				"status": "published",
+				"data": {
+					"title": "글쓰기와 개발 도구",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "uses",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"_key": "uses-text",
+									"text": "자주 쓰는 도구부터 기록하면 목록을 꾸준히 관리하기 쉽습니다."
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"projects": [
+			{
+				"id": "field-notes",
+				"slug": "field-notes",
+				"status": "published",
+				"data": {
+					"title": "Flyleaf",
+					"summary": "EmDash와 Astro를 위한 블로그 테마입니다. 글 편집 레이아웃, 시리즈 탐색, 작품 목록과 독자 반응을 지원합니다."
+				}
+			}
+		],
+		"series": [
+			{
+				"id": "readable-blog",
+				"slug": "readable-blog",
+				"status": "published",
+				"data": {
+					"title": "읽기 좋은 블로그 만들기",
+					"excerpt": "글꼴과 여백부터 코드 예제까지, 글을 편하게 읽을 수 있도록 다듬은 기록입니다.",
+					"articles": [
+						"$ref:typography-demo",
+						"$ref:code-reading-demo"
+					]
+				}
+			}
+		]
+	}
+}

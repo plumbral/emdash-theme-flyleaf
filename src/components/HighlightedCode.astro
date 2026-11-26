@@ -1,0 +1,108 @@
+---
+import { t } from "../utils/locale";
+import { highlight } from "sugar-high";
+import { lang } from "sugar-high/lang";
+
+interface Props {
+	node: {
+		code?: string;
+		language?: string;
+		filename?: string;
+	};
+}
+
+const { code, language, filename } = Astro.props.node;
+if (!code) return null;
+
+const syntax = lang(language ?? "");
+const languageClass = syntax ? `language-${syntax}` : undefined;
+const sourceLines = code.split(/\r\n|\r|\n/);
+const highlighted = syntax && syntax !== "plaintext"
+	? highlight(code, { lang: syntax }).split("\n")
+	: null;
+const label = filename || (language ? `${t("code")} (${language})` : t("code"));
+---
+
+<div class="emdash-code" data-code-block data-source={JSON.stringify(code)}>
+	<div class="emdash-code-filename">
+		<span class="code-block__label">{label}</span>
+		<div class="code-block__tools" role="group" aria-label={t("codeTools")} hidden>
+			<button type="button" data-code-action="lines" aria-pressed="false" aria-label={t("codeLines")} title={t("codeLines")}>
+				<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h1v4M2.8 7h2.4M3 10a1 1 0 0 1 2 0c0 1-2 2-2 3h2M8 5h5M8 11h5" /></svg>
+			</button>
+			<button type="button" data-code-action="wrap" aria-pressed="false" aria-label={t("codeWrap")} title={t("codeWrap")}>
+				<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 12h3M2.5 8h8a2 2 0 0 1 0 4H8m0 0 1.5-1.5M8 12l1.5 1.5" /></svg>
+			</button>
+			<button type="button" data-code-action="copy" aria-label={t("codeCopy")} title={t("codeCopy")}>
+				<svg class="code-block__copy-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1" /><path d="M3 10.5h-.5V3.5a1 1 0 0 1 1-1h7V3" /></svg>
+				<svg class="code-block__check-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6" /></svg>
+			</button>
+		</div>
+	</div>
+	<pre class={languageClass} tabindex="0" role="region" aria-label={label}>{highlighted
+		? <code class={languageClass} set:html={highlighted.map((line, index) => `<span class="code-block__line" data-line="${index + 1}">${line}</span>`).join("\n")} />
+		: <code class={languageClass}>{sourceLines.map((line, index) => <span class="code-block__line" data-line={index + 1}>{line}</span>)}</code>}</pre>
+	<span class="sr-only" role="status" data-code-status data-copied={t("codeCopied")} data-copy-error={t("codeCopyError")}></span>
+</div>
+
+<script>
+	const key = "flyleaf:code-display";
+	const root = document.documentElement;
+	const preferences = { lines: false, wrap: false };
+	const resetCopy = new WeakMap<HTMLButtonElement, number>();
+
+	try {
+		const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
+		preferences.lines = saved?.lines === true;
+		preferences.wrap = saved?.wrap === true;
+	} catch {
+	}
+
+	function applyPreferences() {
+		root.toggleAttribute("data-code-lines", preferences.lines);
+		root.toggleAttribute("data-code-wrap", preferences.wrap);
+		for (const action of ["lines", "wrap"] as const) {
+			document.querySelectorAll<HTMLButtonElement>(`[data-code-action="${action}"]`).forEach((button) => {
+				button.setAttribute("aria-pressed", String(preferences[action]));
+			});
+		}
+	}
+
+	applyPreferences();
+	document.querySelectorAll<HTMLElement>(".code-block__tools").forEach((tools) => {
+		tools.hidden = false;
+	});
+
+	document.addEventListener("click", async (event) => {
+		const button = (event.target as Element | null)?.closest<HTMLButtonElement>("button[data-code-action]");
+		const block = button?.closest<HTMLElement>("[data-code-block]");
+		if (!button || !block) return;
+
+		const action = button.dataset.codeAction;
+		if (action === "lines" || action === "wrap") {
+			preferences[action] = !preferences[action];
+			applyPreferences();
+			try {
+				localStorage.setItem(key, JSON.stringify(preferences));
+			} catch {
+			}
+		} else if (action === "copy") {
+			const status = block.querySelector<HTMLElement>("[data-code-status]");
+			if (!status) return;
+			window.clearTimeout(resetCopy.get(button));
+			status.textContent = "";
+			try {
+				await navigator.clipboard.writeText(JSON.parse(block.dataset.source ?? '""'));
+				button.dataset.copied = "";
+				status.textContent = status.dataset.copied ?? "";
+			} catch {
+				delete button.dataset.copied;
+				status.textContent = status.dataset.copyError ?? "";
+			}
+			resetCopy.set(button, window.setTimeout(() => {
+				delete button.dataset.copied;
+				status.textContent = "";
+			}, 1800));
+		}
+	});
+</script>

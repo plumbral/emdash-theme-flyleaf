@@ -1,0 +1,231 @@
+---
+import { t } from "../utils/locale";
+---
+
+<dialog class="image-lightbox" data-image-lightbox data-open-label={t("imageEnlarge")} aria-label={t("imageViewer")}>
+	<div class="image-lightbox__toolbar">
+		<span class="image-lightbox__count" data-image-count aria-live="polite" hidden></span>
+		<a href="#" data-image-original target="_blank" rel="noopener noreferrer">{t("imageOriginal")}</a>
+		<button type="button" data-image-close aria-label={t("imageClose")} autofocus>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+		</button>
+	</div>
+	<img data-image-view alt="" />
+	<div class="image-lightbox__footer" data-image-footer>
+		<button type="button" data-image-prev aria-label={t("imagePrevious")}>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+		</button>
+		<p data-image-caption></p>
+		<button type="button" data-image-next aria-label={t("imageNext")}>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+		</button>
+	</div>
+</dialog>
+
+<script>
+	const selector = ".article-cover, .emdash-image, .emdash-gallery-item";
+	type ViewableImage = { trigger: HTMLButtonElement; figure: HTMLElement };
+
+	function originalUrl(image: HTMLImageElement) {
+		try {
+			const source = new URL(image.getAttribute("src") || image.currentSrc, document.baseURI);
+			const original = source.origin === location.origin && source.pathname === "/_image"
+				? new URL(source.searchParams.get("href") || source.href, document.baseURI)
+				: source;
+			return ["https:", "http:"].includes(original.protocol) ? original.href : null;
+		} catch {
+			return null;
+		}
+	}
+
+	function initLightbox(dialog: HTMLDialogElement) {
+		const view = dialog.querySelector<HTMLImageElement>("[data-image-view]")!;
+		const original = dialog.querySelector<HTMLAnchorElement>("[data-image-original]")!;
+		const count = dialog.querySelector<HTMLElement>("[data-image-count]")!;
+		const caption = dialog.querySelector<HTMLElement>("[data-image-caption]")!;
+		const footer = dialog.querySelector<HTMLElement>("[data-image-footer]")!;
+		const prev = dialog.querySelector<HTMLButtonElement>("[data-image-prev]")!;
+		const next = dialog.querySelector<HTMLButtonElement>("[data-image-next]")!;
+		const close = dialog.querySelector<HTMLButtonElement>("[data-image-close]")!;
+
+		let group: ViewableImage[] = [];
+		let index = 0;
+		let opener: HTMLButtonElement | undefined;
+		const showImage = (nextIndex: number) => {
+			index = (nextIndex + group.length) % group.length;
+			const { trigger, figure } = group[index];
+			const images = [...trigger.querySelectorAll("img")];
+			const image = images.find((item) => item.getClientRects().length > 0) ?? images[0];
+			const url = originalUrl(image);
+			const gallery = group.length > 1;
+			view.src = url ?? (image.currentSrc || image.src);
+			view.alt = image.alt;
+			original.hidden = !url;
+			if (url) original.href = url;
+			count.textContent = `${index + 1} / ${group.length}`;
+			count.hidden = prev.hidden = next.hidden = !gallery;
+			caption.textContent = figure.querySelector("figcaption")?.textContent?.trim() ?? "";
+			footer.hidden = !gallery && !caption.textContent;
+		};
+
+		const groups = new Map<Element, ViewableImage[]>();
+		for (const figure of document.querySelectorAll<HTMLElement>(`[data-article] :is(${selector})`)) {
+			const media = [...figure.querySelectorAll<HTMLElement>(":scope > img, :scope > picture")];
+			const image = figure.querySelector<HTMLImageElement>(":scope > img, :scope > picture img");
+			if (!image || !image.getAttribute("src") || figure.closest("a, button, [data-emdash-editing]")) continue;
+
+			const trigger = document.createElement("button");
+			trigger.type = "button";
+			trigger.className = "image-lightbox-trigger";
+			trigger.setAttribute("aria-haspopup", "dialog");
+			trigger.setAttribute("aria-label", [dialog.dataset.openLabel, image.alt].filter(Boolean).join(" · "));
+			figure.insertBefore(trigger, media[0]);
+			for (const node of media) trigger.appendChild(node);
+
+			const key = figure.closest(".emdash-gallery") ?? figure;
+			const images = groups.get(key) ?? [];
+			const entry = { trigger, figure };
+			images.push(entry);
+			groups.set(key, images);
+			trigger.addEventListener("click", () => {
+				group = images;
+				opener = trigger;
+				showImage(images.indexOf(entry));
+				dialog.showModal();
+			});
+		}
+
+		prev.addEventListener("click", () => showImage(index - 1));
+		next.addEventListener("click", () => showImage(index + 1));
+		close.addEventListener("click", () => dialog.close());
+		dialog.addEventListener("keydown", (event) => {
+			if (group.length < 2 || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+			event.preventDefault();
+			showImage(index + (event.key === "ArrowLeft" ? -1 : 1));
+		});
+		dialog.addEventListener("click", (event) => {
+			if (event.target === dialog) dialog.close();
+		});
+		dialog.addEventListener("close", () => {
+			if (dialog.open) return;
+			view.removeAttribute("src");
+			opener?.focus({ preventScroll: true });
+		});
+	}
+
+	const dialog = document.querySelector<HTMLDialogElement>("[data-image-lightbox]");
+	if (dialog && typeof dialog.showModal === "function") initLightbox(dialog);
+</script>
+
+<style>
+	.image-lightbox {
+		width: min(64rem, calc(100% - 1.5rem));
+		max-height: calc(100dvh - 1.5rem);
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-surface);
+		color: var(--color-text);
+		overscroll-behavior: contain;
+	}
+
+	.image-lightbox::backdrop {
+		background: rgb(0 0 0 / 72%);
+	}
+
+	:global(html:has([data-image-lightbox][open])) {
+		overflow: hidden;
+	}
+
+	.image-lightbox [hidden] {
+		display: none;
+	}
+
+	.image-lightbox__toolbar,
+	.image-lightbox__footer {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.25rem 0.65rem;
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+	}
+
+	.image-lightbox__toolbar a {
+		margin-inline-start: auto;
+		padding-block: 0.55rem;
+	}
+
+	.image-lightbox__toolbar a[hidden] + button {
+		margin-inline-start: auto;
+	}
+
+	.image-lightbox button {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius);
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+	}
+
+	.image-lightbox button:is(:hover, :focus-visible) {
+		background: var(--color-fill);
+		color: var(--color-brand);
+	}
+
+	.image-lightbox svg {
+		width: 1.1rem;
+		height: 1.1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.image-lightbox img {
+		width: calc(100% - 1.3rem);
+		max-height: max(6rem, calc(100dvh - 11rem));
+		margin-inline: auto;
+		object-fit: contain;
+	}
+
+	.image-lightbox__footer p {
+		flex: 1;
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+
+	:global(.image-lightbox-trigger) {
+		display: block;
+		max-width: 100%;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius);
+		background: transparent;
+		cursor: zoom-in;
+	}
+
+	:global(:is(.article-cover, .emdash-gallery-item) > .image-lightbox-trigger) {
+		width: 100%;
+	}
+
+	:global(.prose .image-lightbox-trigger img) {
+		outline: 1px solid var(--color-media-outline);
+		outline-offset: -1px;
+	}
+
+	:global(.image-lightbox-trigger:focus-visible) {
+		outline-offset: 3px;
+	}
+
+	:global(.article-cover > .image-lightbox-trigger:focus-visible) {
+		outline-offset: -4px;
+	}
+</style>
