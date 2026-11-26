@@ -24,11 +24,11 @@
 
 @font-face {
 	font-family: "Paper Mono";
-	src: url("/fonts/PaperMono.woff2") format("woff2");
+	src: url("./fonts/PaperMono.woff2") format("woff2");
 	font-style: normal;
 	font-weight: 400 500;
 	font-display: swap;
-	unicode-range: U+0020-024F, U+1E00-1EFF;
+	unicode-range: U+0020-024F, U+1E00-1EFF, U+2190-2193, U+2197;
 }
 
 :root {
@@ -150,28 +150,21 @@ body {
 	display: block;
 	grid-area: 1 / 1;
 	pointer-events: none;
+	opacity: 0;
+	rotate: -35deg;
+	scale: 0.7;
 	transition:
 		opacity var(--transition-base),
 		rotate var(--transition-base),
 		scale var(--transition-base);
 }
 
-.site-tools .theme-toggle__sun {
-	opacity: 0;
-	rotate: -35deg;
-	scale: 0.7;
-}
-
-.theme-toggle[data-resolved="dark"] .theme-toggle__sun {
+:root:not(.light, .dark) .theme-toggle .theme-toggle__system,
+:root.light .theme-toggle .theme-toggle__sun,
+:root.dark .theme-toggle .theme-toggle__moon {
 	opacity: 1;
 	rotate: 0deg;
 	scale: 1;
-}
-
-.theme-toggle[data-resolved="dark"] .theme-toggle__moon {
-	opacity: 0;
-	rotate: 35deg;
-	scale: 0.7;
 }
 
 

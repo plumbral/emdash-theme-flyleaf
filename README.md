@@ -8,7 +8,7 @@ English · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh
 
 ![An open book with an ivory page curling above its navy cover](docs/images/readme-en.webp)
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fplumbral%2Femdash-theme-flyleaf) · [Run locally](#run-locally)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fplumbral%2Femdash-theme-flyleaf)
 
 ## Deploy to Cloudflare
 
@@ -18,9 +18,23 @@ Import this repository in **Workers & Pages**. Use Node.js 24, set the build com
 
 For a custom domain, set `EMDASH_SITE_URL` to your public site URL in the `vars` section of `wrangler.jsonc` and in Workers Builds. Open `/_emdash/admin/setup` on the deployed site to create the first administrator. You can import the demo content during setup. When ready, go to **Settings → General → Site status** to make the site discoverable by search engines.
 
-### Rate limiting and alerts
+### Rate limiting and alerts (optional)
 
-- In the site's Cloudflare zone, open **Security rules → Create rule → Rate limiting rules**. Match the paths `/search`, `/_emdash/api/search`, `/_emdash/api/search/suggest`, and `/_emdash/api/plugins/flyleaf/reactions`, plus paths starting with `/_emdash/api/comments/posts/`. Include trailing-slash variants of the exact paths. The Free plan can combine these matches in one rule. Count by IP and adjust the threshold from Security Events. Limit the rule to the site's hostname where your plan supports it. [Rate limiting setup](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
+If you use Workers Paid, we recommend adding a rate limiting rule to curb bursts of requests. Cloudflare also offers a Workers spending limit to help manage usage charges. Budget alerts send email notifications. Metering delays can allow charges to exceed the spending limit.
+
+In the site's Cloudflare zone, go to **Security rules → Create rule → Rate limiting rules**. Select **Edit expression** and paste the rule below. [Rate limiting setup](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
+
+```text
+(http.request.uri.path in {
+  "/search" "/search/"
+  "/_emdash/api/search" "/_emdash/api/search/"
+  "/_emdash/api/search/suggest" "/_emdash/api/search/suggest/"
+  "/_emdash/api/plugins/flyleaf/reactions" "/_emdash/api/plugins/flyleaf/reactions/"
+} or starts_with(http.request.uri.path, "/_emdash/api/comments/posts/"))
+```
+
+For a personal blog on Cloudflare Free, start with **IP** counting, **30** requests over **10 seconds**, and **Block** for **10 seconds**. Under **Security Events**, check whether normal searches or other reader activity trigger the rule. If they do, raise the threshold to **40 requests per 10 seconds**. If your plan supports hostname matching, scope the rule to your blog’s hostname. [Plan limits](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)
+
 - Once the custom domain works, set `workers_dev` and `preview_urls` to `false` in your deployment's Wrangler config if you only want public traffic on that domain. [Worker routes](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [Version URLs](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)
 - Set up available product usage emails under **Notifications → Add → Billable Usage**. For usage-based charges across the account, use **Billing → Billable Usage → Create budget alert**. Set an optional Workers cap under **Billing → Spend Management** after checking the other Workers in the account. A cap can pause new invocations across the account. [Usage notifications](https://developers.cloudflare.com/billing/understand/usage-based-billing/#set-up-usage-notifications) · [Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) · [Spending limits](https://developers.cloudflare.com/billing/manage/spend-management/)
 

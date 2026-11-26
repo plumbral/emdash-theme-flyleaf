@@ -30,10 +30,24 @@ export default defineConfig({
 		resolve: {
 			alias: {
 				"flyleaf-reading-font.css": fileURLToPath(new URL(`./src/styles/fonts/${fontLocale}.css`, import.meta.url)),
+				"flyleaf-reading-font.woff2": fileURLToPath(new URL(
+					`./src/styles/fonts/${fontLocale === "en" ? "PaperMono" : `${fontLocale}-common`}.woff2`,
+					import.meta.url,
+				)),
 			},
 		},
 		css: {
 			lightningcss: { exclude: Features.LightDark },
+		},
+		build: {
+			assetsInlineLimit: (path) => /\.woff2?$/i.test(path) ? false : undefined,
+			rolldownOptions: {
+				output: {
+					codeSplitting: {
+						groups: [{ name: "article-prose", test: /[\\/]src[\\/]styles[\\/]prose\.css$/ }],
+					},
+				},
+			},
 		},
 	},
 	integrations: [

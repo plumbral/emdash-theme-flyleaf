@@ -10,6 +10,8 @@ import { requireContent } from "../flyleaf/content";
 import { pageMenuTargets } from "../flyleaf/page-templates";
 import MenuList from "../components/MenuList.astro";
 import BackToTop from "../components/BackToTop.astro";
+import paperMonoUrl from "../styles/fonts/PaperMono.woff2";
+import readingFontUrl from "flyleaf-reading-font.woff2";
 import "../styles/tokens.css";
 import "flyleaf-reading-font.css";
 import "../styles/theme.css";
@@ -26,6 +28,7 @@ interface Props {
 	modifiedTime?: string | null;
 	author?: string | null;
 	appearance?: Pick<AppearanceSettings, "layoutWidth" | "palette">;
+	hasPublishedSeries?: boolean;
 	content?: { collection: string; id: string; slug?: string | null };
 }
 
@@ -41,6 +44,7 @@ const {
 	modifiedTime,
 	author,
 	appearance: providedAppearance,
+	hasPublishedSeries: providedSeriesAvailability,
 	content,
 } = Astro.props;
 
@@ -49,9 +53,11 @@ const [settingsResult, primaryMenu, footerMenu, appearance, seriesResult] = awai
 	getMenuWithCacheHint("primary"),
 	getMenuWithCacheHint("footer"),
 	providedAppearance ?? getPluginSettings(FLYLEAF_PLUGIN_ID).then(readAppearance),
-	getCollectionInfo("series").then(async (collection) => collection
-		? requireContent(await getEmDashCollection("series", { status: "published", limit: 1 }))
-		: null),
+	providedSeriesAvailability === undefined
+		? getCollectionInfo("series").then(async (collection) => collection
+			? requireContent(await getEmDashCollection("series", { status: "published", limit: 1 }))
+			: null)
+		: null,
 ]);
 const { canvas } = colorPalettes[appearance.palette].colors;
 if (Astro.cache?.enabled) {
@@ -75,7 +81,7 @@ function matchesMenuPath(url: string, path: string) {
 	return target.origin === Astro.url.origin && target.pathname.replace(/\/$/, "") === path;
 }
 
-const hasPublishedSeries = Boolean(seriesResult?.entries.length);
+const hasPublishedSeries = providedSeriesAvailability ?? Boolean(seriesResult?.entries.length);
 const primaryLinks = primaryMenu.data?.items ?? [];
 const footerLinks = footerMenu.data?.items ?? [];
 const pageTargets = await pageMenuTargets([...primaryLinks, ...footerLinks], Astro.url, Astro.cache);
@@ -142,7 +148,12 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		{lang !== "en" && <link rel="preload" href="/fonts/PaperMono.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
+		{lang !== "en" && (
+			<>
+				<link rel="preload" href={paperMonoUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+				<link rel="preload" href={readingFontUrl} as="font" type="font/woff2" crossorigin="anonymous" />
+			</>
+		)}
 		<meta
 			name="theme-color"
 			content={canvas[0]}
@@ -232,9 +243,25 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 								type="button"
 								class="tool-btn theme-toggle"
 								data-theme-toggle
-								aria-label={t("toggleTheme")}
-								title={t("toggleTheme")}
+								data-system={t("themeModeSystem")}
+								data-light={t("themeModeLight")}
+								data-dark={t("themeModeDark")}
+								aria-label={t("themeModeSystem")}
+								title={t("themeModeSystem")}
 							>
+								<svg
+									class="theme-toggle__system"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.65"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<rect x="3" y="4" width="18" height="13" rx="2"></rect>
+									<path d="M12 17v3m-4 0h8"></path>
+								</svg>
 								<svg
 									class="theme-toggle__sun"
 									viewBox="0 0 24 24"
@@ -338,32 +365,28 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 				}
 			}
 
-			function isDark(): boolean {
-				if (root.classList.contains("dark")) return true;
-				if (root.classList.contains("light")) return false;
-				return window.matchMedia("(prefers-color-scheme: dark)").matches;
-			}
+			const nextTheme = { system: "light", light: "dark", dark: "system" } as const;
+			let theme: keyof typeof nextTheme = root.classList.contains("light")
+				? "light"
+				: root.classList.contains("dark") ? "dark" : "system";
 
 			function syncToggle() {
 				if (!toggle) return;
-				const dark = isDark();
-				toggle.dataset.resolved = dark ? "dark" : "light";
-				toggle.setAttribute("aria-pressed", String(dark));
+				const label = toggle.dataset[theme];
+				if (!label) return;
+				toggle.setAttribute("aria-label", label);
+				toggle.title = label;
 			}
 
 			syncToggle();
 
 			toggle?.addEventListener("click", () => {
-				const next = isDark() ? "light" : "dark";
-				root.classList.remove("light", "dark");
-				root.classList.add(next);
-				setCookie("theme", next);
+				theme = nextTheme[theme];
+				root.classList.toggle("light", theme === "light");
+				root.classList.toggle("dark", theme === "dark");
+				setCookie("theme", theme === "system" ? "" : theme);
 				syncToggle();
 			});
-
-			window
-				.matchMedia("(prefers-color-scheme: dark)")
-				.addEventListener("change", syncToggle);
 
 			document.addEventListener("keydown", (e) => {
 				if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
@@ -519,7 +542,7 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 				code,
 				kbd,
 				pre {
-					font-family: var(--font-mono);
+					font-family: var(--font-mono, ui-monospace, monospace);
 				}
 
 				@media (prefers-reduced-motion: reduce) {
@@ -818,6 +841,8 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 					--shell-rail: clamp(9rem, 15vw, 11.5rem);
 					--shell-gap: clamp(1.5rem, 4vw, 4.5rem);
 					--shell-edge: clamp(1.25rem, 3vw, 3rem);
+					--shell-bottom-inset: 1.4rem;
+					--shell-bottom-row: 2.25rem;
 					display: grid;
 					grid-template-columns: var(--shell-rail) minmax(0, 1fr);
 					grid-template-rows: minmax(0, 1fr) auto;
@@ -842,7 +867,7 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 					justify-content: flex-start;
 					gap: 2.5rem;
 					height: 100svh;
-					padding: var(--page-inset) 1rem 1.4rem 0;
+					padding: var(--page-inset) 1rem var(--shell-bottom-inset) 0;
 					overflow-y: auto;
 				}
 
@@ -879,6 +904,28 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 
 				.quiet-shell .site-tools {
 					flex-wrap: wrap;
+					margin-block-start: auto;
+					line-height: var(--shell-bottom-row);
+				}
+
+				.site-footer__inner {
+					flex-wrap: nowrap;
+					align-items: last baseline;
+					padding-block-end: var(--shell-bottom-inset);
+					line-height: var(--shell-bottom-row);
+					overflow-wrap: anywhere;
+				}
+
+				.site-footer__links {
+					margin-inline-start: auto;
+					min-inline-size: 0;
+					text-align: end;
+				}
+
+				.site-footer__links :global(.site-menu__root) {
+					display: flex;
+					justify-content: flex-end;
+					row-gap: 0;
 				}
 
 				.quiet-shell .site-main,

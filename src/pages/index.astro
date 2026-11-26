@@ -63,7 +63,12 @@ const leadThumbnail = leadPost && "show_home_thumbnail" in leadPost.data && lead
 	: null;
 ---
 
-<Base title={siteTitle} description={siteTagline} appearance={appearance}>
+<Base
+	title={siteTitle}
+	description={siteTagline}
+	appearance={appearance}
+	hasPublishedSeries={appearance.showHomeSeries ? hasHomeSeries : undefined}
+>
 	<div class="container home">
 		<header class="home-hero">
 			<div class="home-hero__intro">

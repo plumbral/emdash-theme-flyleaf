@@ -6,7 +6,7 @@ Flyleaf는 글을 편하게 읽을 수 있도록 만든 미니멀한 EmDash 블�
 
 ![남색 천 제본이 보이는 크림색 노트가 펼쳐져 있는 모습](images/readme-ko.webp)
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fplumbral%2Femdash-theme-flyleaf) · [로컬 실행](#로컬-실행)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fplumbral%2Femdash-theme-flyleaf)
 
 ## Cloudflare에 배포
 
@@ -16,9 +16,23 @@ Cloudflare Workers 무료 요금제로 Flyleaf를 배포할 수 있습니다. �
 
 사용자 지정 도메인을 연결하는 경우 공개 사이트 URL을 `wrangler.jsonc`의 `vars.EMDASH_SITE_URL`과 Workers Builds의 같은 이름을 가진 빌드 변수에 설정합니다. 배포한 사이트에서 `/_emdash/admin/setup`을 열고 관리자를 만든 뒤 예시 글을 가져올지 선택합니다. 준비가 끝나면 관리자 화면의 일반 설정에서 사이트를 공개해 검색 엔진이 색인할 수 있게 합니다.
 
-### 요청 제한과 알림
+### 요청 제한과 알림 (선택 사항)
 
-- Cloudflare에서 사이트의 도메인 영역을 연 뒤 **Security rules → Create rule → Rate limiting rules**를 선택합니다. `/search`, `/_emdash/api/search`, `/_emdash/api/search/suggest`, `/_emdash/api/plugins/flyleaf/reactions`와 `/_emdash/api/comments/posts/`로 시작하는 경로를 대상으로 지정합니다. 정확히 일치하는 경로는 끝에 슬래시가 붙는 경우도 포함합니다. 무료 요금제에서는 이 조건들을 규칙 하나로 묶을 수 있습니다. IP별로 요청을 집계하고 보안 이벤트를 보며 기준값을 조정하세요. 호스트 이름을 지정할 수 있다면 운영 도메인으로 범위를 좁힙니다. [요청 제한 설정](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
+Workers Paid를 사용한다면 짧은 시간에 요청이 몰릴 때를 대비해 요청 제한 규칙을 추가하는 것을 권장합니다. Cloudflare의 Workers 지출 한도를 설정하면 사용량에 따른 비용을 관리하는 데 도움이 됩니다. 예산 알림은 이메일로 전송됩니다. 사용량 집계가 지연되면 실제 요금이 설정한 한도를 넘을 수 있습니다.
+
+Cloudflare에서 사이트의 도메인 영역을 열고 **Security rules → Create rule → Rate limiting rules**로 이동합니다. **Edit expression**을 눌러 아래 표현식을 붙여 넣으세요. [요청 제한 설정](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
+
+```text
+(http.request.uri.path in {
+  "/search" "/search/"
+  "/_emdash/api/search" "/_emdash/api/search/"
+  "/_emdash/api/search/suggest" "/_emdash/api/search/suggest/"
+  "/_emdash/api/plugins/flyleaf/reactions" "/_emdash/api/plugins/flyleaf/reactions/"
+} or starts_with(http.request.uri.path, "/_emdash/api/comments/posts/"))
+```
+
+개인 블로그라면 **IP**별로 **10초에 30회**를 기준으로 시작하세요. 기준을 넘으면 **Block(차단)**을 **10초** 동안 적용합니다. 보안 이벤트에서 정상적인 검색도 차단된 것으로 확인되면 기준을 **10초에 40회**로 높여 보세요. 호스트 이름을 지정할 수 있다면 블로그 도메인으로 범위를 좁히세요. [요금제별 제한](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)
+
 - 사용자 지정 도메인의 동작을 확인한 뒤 해당 도메인으로만 사이트를 공개하려면 배포용 Wrangler 설정에서 `workers_dev`와 `preview_urls`를 `false`로 지정합니다. [Worker 경로](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [버전 URL](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)
 - 제품별 사용량 알림이 지원되는 경우 계정의 **Notifications → Add → Billable Usage**에서 설정할 수 있습니다. 계정 전체의 사용량 기반 비용은 **Billing → Billable Usage → Create budget alert**에서 알림을 설정합니다. **Billing → Spend Management**에서 Workers 지출 한도를 설정하면 한도에 도달할 때 같은 계정의 모든 Worker가 새 요청을 받지 못할 수 있습니다. 한도를 적용하기 전에 다른 사이트에 미치는 영향을 확인하세요. [사용량 알림](https://developers.cloudflare.com/billing/understand/usage-based-billing/#set-up-usage-notifications) · [예산 알림](https://developers.cloudflare.com/billing/manage/budget-alerts/) · [지출 한도](https://developers.cloudflare.com/billing/manage/spend-management/)
 

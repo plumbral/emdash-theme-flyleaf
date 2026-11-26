@@ -6,7 +6,7 @@ Flyleaf 是一款以閱讀體驗為重的極簡 EmDash 部落格主題。版面�
 
 ![三枚紙質書籤斜放在亞麻布封面的書角](images/readme-zh-TW.webp)
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fplumbral%2Femdash-theme-flyleaf) · [在本機啟動](#在本機啟動)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fplumbral%2Femdash-theme-flyleaf)
 
 ## 部署至 Cloudflare
 
@@ -16,9 +16,23 @@ Flyleaf 是一款以閱讀體驗為重的極簡 EmDash 部落格主題。版面�
 
 若使用自訂網域，請在 `wrangler.jsonc` 的 `vars.EMDASH_SITE_URL` 及 Workers Builds 同名建置變數填入公開網址。開啟部署網址下的 `/_emdash/admin/setup`，建立管理員並選擇是否匯入範例。準備好後，可在後台的一般設定中將網站上線，讓搜尋引擎收錄。
 
-### 流量限制與通知
+### 流量限制與通知（選用）
 
-- 在 Cloudflare 選擇網站所在的網域區域，開啟 **Security rules → Create rule → Rate limiting rules**。比對 `/search`、`/_emdash/api/search`、`/_emdash/api/search/suggest` 和 `/_emdash/api/plugins/flyleaf/reactions`，並納入以 `/_emdash/api/comments/posts/` 開頭的路徑。完整路徑也涵蓋有結尾斜線的寫法。免費方案可將這些條件合併成一條規則，依 IP 計數，再參考安全性事件調整門檻。方案支援主機名稱時，將規則套用在正式網域。 [設定流量限制](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
+使用 Workers Paid 時，建議加上一條速率限制規則，避免請求在短時間內大量湧入。Cloudflare 也提供 Workers 支出上限，協助控管用量費用。預算警示會寄送電子郵件。用量統計有延遲，實際費用仍可能超過設定的支出上限。
+
+在 Cloudflare 選擇網站所在的網域區域，開啟 **Security rules → Create rule → Rate limiting rules**。點選 **Edit expression**，貼上下方的運算式。 [設定流量限制](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
+
+```text
+(http.request.uri.path in {
+  "/search" "/search/"
+  "/_emdash/api/search" "/_emdash/api/search/"
+  "/_emdash/api/search/suggest" "/_emdash/api/search/suggest/"
+  "/_emdash/api/plugins/flyleaf/reactions" "/_emdash/api/plugins/flyleaf/reactions/"
+} or starts_with(http.request.uri.path, "/_emdash/api/comments/posts/"))
+```
+
+個人部落格可以先按 **IP** 計數，每 **10 秒**最多 **30 次**請求，超過時選擇 **Block（封鎖）**，持續 **10 秒**。如果安全性事件顯示正常搜尋等操作也觸發了規則，可把門檻提高至**每 10 秒 40 次**。方案支援主機名稱時，可將規則限定在部落格的網域。 [方案限制](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)
+
 - 確認自訂網域可正常連線後，若網站只透過該網域公開，請將部署用 Wrangler 設定中的 `workers_dev` 與 `preview_urls` 設為 `false`。 [Worker 路由](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [版本網址](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)
 - 在帳戶的 **Notifications → Add → Billable Usage** 設定支援的產品用量通知。若要追蹤整個帳戶的按量費用，可在 **Billing → Billable Usage → Create budget alert** 建立預算通知。Workers 支出上限位於 **Billing → Spend Management**，達到時可能暫停同帳戶所有 Worker 的新請求。設定上限前請先確認其他網站能否接受服務中斷。 [用量通知](https://developers.cloudflare.com/billing/understand/usage-based-billing/#set-up-usage-notifications) · [預算通知](https://developers.cloudflare.com/billing/manage/budget-alerts/) · [支出上限](https://developers.cloudflare.com/billing/manage/spend-management/)
 

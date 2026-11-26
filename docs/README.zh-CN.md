@@ -6,7 +6,7 @@ Flyleaf 是一款专注阅读的极简 EmDash 博客主题。舒展的行距、�
 
 ![暖白手稿上有几处铅笔批注，深蓝铅笔斜放在纸边](images/readme-zh-CN.webp)
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fplumbral%2Femdash-theme-flyleaf) · [本地启动](#本地启动)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fplumbral%2Femdash-theme-flyleaf)
 
 ## 部署到 Cloudflare
 
@@ -16,9 +16,23 @@ Flyleaf 是一款专注阅读的极简 EmDash 博客主题。舒展的行距、�
 
 使用自定义域名时，把公开站点地址写入 `wrangler.jsonc` 的 `vars.EMDASH_SITE_URL`，并在 Workers Builds 设置同名构建变量。打开正式域名下的 `/_emdash/admin/setup`，创建管理员并选择是否导入示例。准备好后，在「设置 → 常规 → 站点状态」上线，允许搜索引擎收录。
 
-### 限速与告警
+### 限速与告警（可选）
 
-- 在 Cloudflare 选择站点所在的域名区域，打开 **Security rules → Create rule → Rate limiting rules**。匹配 `/search`、`/_emdash/api/search`、`/_emdash/api/search/suggest` 和 `/_emdash/api/plugins/flyleaf/reactions`，同时匹配以 `/_emdash/api/comments/posts/` 开头的路径。精确路径也匹配带尾斜杠的写法。免费套餐可将这些条件合并到一条规则，按 IP 计数并结合安全事件调整阈值。套餐支持主机名时，将规则限定在正式域名。 [配置限速规则](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
+使用 Workers Paid 时，建议加一条限速规则，减少短时间内的高频请求。Cloudflare 也提供 Workers 支出上限，可用于控制按量费用。预算告警会发送邮件提醒。计量有延迟，实际费用可能超过设定的支出上限。
+
+在 Cloudflare 选择站点所在的域名区域，打开 **Security rules → Create rule → Rate limiting rules**。点击 **Edit expression**，粘贴下面的表达式。 [配置限速规则](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
+
+```text
+(http.request.uri.path in {
+  "/search" "/search/"
+  "/_emdash/api/search" "/_emdash/api/search/"
+  "/_emdash/api/search/suggest" "/_emdash/api/search/suggest/"
+  "/_emdash/api/plugins/flyleaf/reactions" "/_emdash/api/plugins/flyleaf/reactions/"
+} or starts_with(http.request.uri.path, "/_emdash/api/comments/posts/"))
+```
+
+个人博客可以从这组参数开始。按 **IP** 计数，**Requests** 填 **30**，**Period** 选 **10 秒**，**Action** 选 **Block（阻止）**，**Duration** 选 **10 秒**。如果安全事件显示正常搜索等操作也触发了规则，可把阈值提高到 **每 10 秒 40 次**。套餐支持主机名时，可将规则限定在博客域名。 [套餐限制](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)
+
 - 自定义域名验证可用后，若只通过它对外提供站点，在该站的 Wrangler 配置里把 `workers_dev` 和 `preview_urls` 设为 `false`。 [Worker 路由](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [版本 URL](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)
 - 在账号的 **Notifications → Add → Billable Usage** 设置支持的产品用量邮件。在 **Billing → Billable Usage → Create budget alert** 设置全账号的按量费用告警。Workers 支出上限在 **Billing → Spend Management**，触发时可能暂停同账号所有 Worker 的新请求，开启前先确认其他站点能否接受停服。 [用量通知](https://developers.cloudflare.com/billing/understand/usage-based-billing/#set-up-usage-notifications) · [预算告警](https://developers.cloudflare.com/billing/manage/budget-alerts/) · [支出上限](https://developers.cloudflare.com/billing/manage/spend-management/)
 
