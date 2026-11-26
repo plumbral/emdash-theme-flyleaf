@@ -30,18 +30,25 @@ function verifyReader(secret: string, token: unknown) {
 	if (timingSafeEqual(Buffer.from(signature), Buffer.from(digest(secret, "reader:" + id)))) return id;
 }
 
+async function takeBucket(db: Awaited<ReturnType<typeof getDb>>, key: string, window: string, limit: number) {
+	const { rows } = await sql<{ key: string }>`INSERT INTO _emdash_rate_limits (key, "window", count)
+		VALUES (${key}, ${window}, 1)
+		ON CONFLICT (key, "window") DO UPDATE SET count = _emdash_rate_limits.count + 1
+		WHERE _emdash_rate_limits.count < ${limit}
+		RETURNING key`.execute(db);
+	return rows.length === 1;
+}
+
 async function allowReactionWrite(db: Awaited<ReturnType<typeof getDb>>, secret: string, reader: string, ip: string | null) {
 	const visitor = "flyleaf:reaction:reader:" + reader;
 	const network = "flyleaf:reaction:network:" + digest(secret, ip ?? "unknown");
 	const now = Date.now() / 1000;
 	const start = Math.floor(now / windowSeconds) * windowSeconds;
 	const window = new Date(start * 1000).toISOString();
-	const { rows } = await sql<{ key: string }>`INSERT INTO _emdash_rate_limits (key, "window", count)
-		VALUES (${visitor}, ${window}, 1), (${network}, ${window}, 1)
-		ON CONFLICT (key, "window") DO UPDATE SET count = _emdash_rate_limits.count + 1
-		WHERE _emdash_rate_limits.count < CASE WHEN key = ${visitor} THEN 12 ELSE ${ip ? 30 : 100} END
-		RETURNING key`.execute(db);
-	return rows.length === 2 ? 0 : Math.ceil(start + windowSeconds - now);
+	const retryAfter = Math.ceil(start + windowSeconds - now);
+	if (!(await takeBucket(db, visitor, window, 12))) return retryAfter;
+	if (!(await takeBucket(db, network, window, ip ? 30 : 100))) return retryAfter;
+	return 0;
 }
 
 export async function handleReactions({ input, request, requestMeta, content, settings, storage, kv }: RouteContext) {
@@ -68,7 +75,9 @@ export async function handleReactions({ input, request, requestMeta, content, se
 
 	const votes = storage.reactions as StorageCollection<ReaderReaction>;
 	const key = `${article}:${identity}`;
-	const selected = emoji === undefined ? (await votes.get(key))?.emoji ?? null : emoji;
+	const selected = emoji === undefined
+		? (authenticated ? (await votes.get(key))?.emoji ?? null : null)
+		: emoji;
 
 	if (emoji === null) await votes.delete(key);
 	else if (emoji !== undefined) await votes.put(key, { article, emoji });

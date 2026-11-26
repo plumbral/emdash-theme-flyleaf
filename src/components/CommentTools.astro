@@ -105,19 +105,34 @@ import { DEFAULT_SKETCH_SIZE, sketchColors, sketchSizes, SKETCH_HEIGHT, SKETCH_W
 			}
 		};
 
+		const syncMessage = () => {
+			const tooLong = text.maxLength >= 0 && text.value.length > text.maxLength;
+			const help = tooLong
+				? (tools.dataset.tooLong ?? hint)
+				: count >= MAX_SKETCH_POINTS || sketch.length >= MAX_SKETCH_STROKES
+					? (tools.dataset.full ?? hint)
+					: hint;
+			if (message.textContent !== help) message.textContent = help;
+		};
+
 		const validateText = () => {
-			text.setCustomValidity(text.value.length > text.maxLength ? (tools.dataset.tooLong ?? "") : "");
+			text.setCustomValidity(text.maxLength >= 0 && text.value.length > text.maxLength ? (tools.dataset.tooLong ?? "") : "");
+			syncMessage();
+		};
+
+		const syncControls = () => {
+			const hasSketch = sketch.length > 0;
+			attached.hidden = !hasSketch;
+			undo.disabled = clear.disabled = !hasSketch;
+			syncMessage();
 		};
 
 		const update = () => {
 			attachment = encodeCommentSketch(sketch);
 			text.required = !attachment;
-			text.maxLength = maxLength - (attachment ? attachment.length + 2 : 0);
+			text.maxLength = Math.max(0, maxLength - (attachment ? attachment.length + 2 : 0));
 			validateText();
-			attached.hidden = !attachment;
-			undo.disabled = clear.disabled = !attachment;
-			const help = count >= MAX_SKETCH_POINTS || sketch.length >= MAX_SKETCH_STROKES ? (tools.dataset.full ?? hint) : hint;
-			if (message.textContent !== help) message.textContent = help;
+			syncControls();
 		};
 
 		const stop = () => {
@@ -125,6 +140,7 @@ import { DEFAULT_SKETCH_SIZE, sketchColors, sketchSizes, SKETCH_HEIGHT, SKETCH_W
 			const { id } = active;
 			active = undefined;
 			if (board.hasPointerCapture(id)) board.releasePointerCapture(id);
+			update();
 		};
 
 		const eraseAll = () => {
@@ -180,7 +196,7 @@ import { DEFAULT_SKETCH_SIZE, sketchColors, sketchSizes, SKETCH_HEIGHT, SKETCH_W
 			active.stroke.points.push(point);
 			count++;
 			active.path.setAttribute("d", sketchPath(active.stroke.points));
-			update();
+			syncControls();
 		});
 		for (const name of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
 			board.addEventListener(name, (event) => { if (active?.id === event.pointerId) stop(); });
@@ -197,7 +213,17 @@ import { DEFAULT_SKETCH_SIZE, sketchColors, sketchSizes, SKETCH_HEIGHT, SKETCH_W
 		});
 		clear.addEventListener("click", () => { if (!submit.disabled) eraseAll(); });
 		text.addEventListener("input", validateText);
+		submit.addEventListener("click", (event) => {
+			if (active) stop();
+			else if (sketch.length) update();
+			if (!text.checkValidity()) {
+				event.preventDefault();
+				selectMode(false);
+				requestAnimationFrame(() => text.reportValidity());
+			}
+		});
 		form.addEventListener("formdata", (event) => {
+			if (active) stop();
 			if (!attachment) return;
 			const comment = text.value.trimEnd();
 			event.formData.set("body", comment ? comment + "\n\n" + attachment : attachment);

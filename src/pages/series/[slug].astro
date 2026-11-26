@@ -3,7 +3,7 @@ import { decodeSlug, getCollectionInfo, getEmDashEntry, getSeoMeta, getSiteSetti
 import Base from "../../layouts/Base.astro";
 import Pagination from "../../components/Pagination.astro";
 import { getSeriesPage, getSeriesWindow } from "../../flyleaf/series";
-import { requireContent } from "../../flyleaf/content";
+import { isInvalidCursorError, requireContent, withoutCursor } from "../../flyleaf/content";
 import { t } from "../../utils/locale";
 import { publicSiteOrigin, resolveBlogSiteIdentity } from "../../utils/site-identity";
 
@@ -17,10 +17,17 @@ if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 const title = typeof series.data.title === "string" ? series.data.title : t("untitled");
 const excerpt = typeof series.data.excerpt === "string" ? series.data.excerpt : undefined;
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const [page, settings] = await Promise.all([
-	getSeriesPage(series.data.id, Astro.cache, cursor),
-	getSiteSettingsWithCacheHint(),
-]);
+let page;
+let settings;
+try {
+	[page, settings] = await Promise.all([
+		getSeriesPage(series.data.id, Astro.cache, cursor),
+		getSiteSettingsWithCacheHint(),
+	]);
+} catch (error) {
+	if (cursor && isInvalidCursorError(error)) return Astro.redirect(withoutCursor(Astro.url), 302);
+	throw error;
+}
 if (Astro.cache?.enabled) Astro.cache.set(settings.cacheHint);
 const firstPostId = page.entries[0]?.data.id;
 const start = cursor && firstPostId ? (await getSeriesWindow(series.data.id, firstPostId, Astro.cache))?.position : undefined;
@@ -39,6 +46,7 @@ const seo = getSeoMeta(series, {
 	description={seo.description ?? excerpt}
 	canonical={seo.canonical}
 	robots={seo.robots}
+	hasPublishedSeries={true}
 	content={{ collection: "series", id: series.data.id, slug }}
 >
 	<div class="container">
@@ -54,7 +62,7 @@ const seo = getSeoMeta(series, {
 				))}
 			</ol>
 		) : (
-			<p class="empty-state">{t("seriesNoPosts")}</p>
+			<p class="empty-state">{cursor ? t("noMore") : t("seriesNoPosts")}</p>
 		)}
 		<Pagination basePath={`/series/${encodeURIComponent(series.id)}`} {cursor} nextCursor={page.nextCursor} />
 	</div>

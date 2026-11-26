@@ -64,9 +64,21 @@ function PalettePreview({ palette }: { palette: PaletteId }) {
 	);
 }
 
+function resolveAdminMessages(locale: string) {
+	if (Object.hasOwn(messages, locale)) return messages[locale as keyof typeof messages];
+	const normalized = locale.toLowerCase();
+	if (normalized.startsWith("zh-tw") || normalized.startsWith("zh-hk") || normalized.startsWith("zh-mo") || normalized.startsWith("zh-hant")) {
+		return messages["zh-TW"];
+	}
+	if (normalized.startsWith("zh")) return messages["zh-CN"];
+	if (normalized.startsWith("ja")) return messages.ja;
+	if (normalized.startsWith("ko")) return messages.ko;
+	return messages.en;
+}
+
 function Appearance() {
 	const { locale } = useLocale();
-	const copy = messages[locale as keyof typeof messages] ?? messages["zh-CN"];
+	const copy = resolveAdminMessages(locale);
 	const toast = useKumoToastManager();
 	const formId = useId();
 	const [settings, setSettings] = useState<AppearanceSettings>();

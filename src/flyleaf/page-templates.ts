@@ -5,7 +5,10 @@ import { requireContent } from "./content";
 
 export type PageWithTemplate = InferCollectionData<"pages"> & { flyleaf_template?: string };
 
-const templatePaths = new Map<string, string>([["RSS", "/rss.xml"]]);
+const templatePaths = new Map<string, string>([
+	["RSS", "/rss.xml"],
+	["作品集", "/projects"],
+]);
 for (const { archive, projects, seriesMenu, blogroll } of Object.values(messages)) {
 	templatePaths.set(archive, "/posts");
 	templatePaths.set(projects, "/projects");

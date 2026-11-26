@@ -7,7 +7,9 @@ import {
 	getPluginSettings,
 } from "emdash";
 import { PortableText } from "emdash/ui";
+import ArticleBlock from "../../components/ArticleBlock.astro";
 import HighlightedCode from "../../components/HighlightedCode.astro";
+import ImageLightbox from "../../components/ImageLightbox.astro";
 import VideoEmbed from "../../components/VideoEmbed.astro";
 import Base from "../../layouts/Base.astro";
 import { FLYLEAF_PLUGIN_ID, readAppearance } from "../../flyleaf/appearance";
@@ -51,12 +53,13 @@ const seo = getSeoMeta(page, {
 	title={seo.title}
 	pageTitle={seo.ogTitle}
 	description={seo.description}
+	image={seo.ogImage}
 	canonical={seo.canonical}
 	robots={seo.robots}
 	content={{ collection: "pages", id: page.data.id, slug }}
 >
 	<div class="container" data-reading-preset={appearance.readingPreset}>
-		<article class="static-page">
+		<article class="static-page" data-article>
 			<header class="page-head">
 				<h1 class="page-head__title" {...page.edit.title}>
 					{page.data.title}
@@ -64,10 +67,11 @@ const seo = getSeoMeta(page, {
 			</header>
 
 			<div class="prose" {...page.edit.content}>
-				<PortableText value={page.data.content} components={{ type: { code: HighlightedCode, embed: VideoEmbed } }} />
+				<PortableText value={page.data.content} components={{ block: ArticleBlock, type: { code: HighlightedCode, embed: VideoEmbed } }} />
 			</div>
 		</article>
 	</div>
+	<ImageLightbox />
 </Base>
 
 <style>

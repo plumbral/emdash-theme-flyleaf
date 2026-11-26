@@ -144,14 +144,12 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 					{
 						authorNames && (
 							<>
-								<span class="sep" aria-hidden="true">
-									·
-								</span>
+								{publishedAt && <span class="sep" aria-hidden="true">·</span>}
 								<span>{authorNames}</span>
 							</>
 						)
 					}
-					<span class="sep" aria-hidden="true">·</span>
+					{(publishedAt || authorNames) && <span class="sep" aria-hidden="true">·</span>}
 					<span>{t("minutes", { n: readingTime })}</span>
 					{
 						categories.length > 0 && (
@@ -159,12 +157,17 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 								<span class="sep" aria-hidden="true">
 									·
 								</span>
-								<a
-									href={`/category/${categories[0].slug}`}
-									class="article-meta__cat"
-								>
-									{categories[0].label}
-								</a>
+								{categories.map((category, index) => (
+									<>
+										{index > 0 && <span class="sep" aria-hidden="true">·</span>}
+										<a
+											href={`/category/${encodeURIComponent(category.slug)}`}
+											class="article-meta__cat"
+										>
+											{category.label}
+										</a>
+									</>
+								))}
 							</>
 						)
 					}
@@ -175,10 +178,10 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 									·
 								</span>
 								<ul class="hash-tags" aria-label={t("tags")}>
-									{tags.map((t) => (
+									{tags.map((tag) => (
 										<li>
-											<a href={`/tag/${t.slug}`} class="hash-tag">
-												{t.label}
+											<a href={`/tag/${encodeURIComponent(tag.slug)}`} class="hash-tag">
+												{tag.label}
 											</a>
 										</li>
 									))}
@@ -203,7 +206,7 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 
 			<div class="article-nav-slot">
 				<div class="article-nav__dock-area" data-nav-dock-area>
-					<button type="button" class="article-nav__dock" data-nav-dock aria-label={tocLabel} aria-controls="article-nav-panel" aria-expanded="false">
+					<button type="button" class="article-nav__dock" data-nav-dock aria-label={navLabel} aria-controls="article-nav-panel" aria-expanded="false">
 						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
 							<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
 						</svg>
@@ -219,7 +222,7 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 					hidden={!seriesUrl}
 				>
 					<div class="article-nav__header">
-						<p class="article-nav__title" data-nav-title>{navLabel}</p>
+						<p id="article-nav-heading" class="article-nav__title" data-nav-title>{navLabel}</p>
 						<button
 							type="button"
 							class="article-nav__disclosure"
@@ -345,12 +348,17 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 				panel.toggleAttribute("data-nav-collapsed", !expanded);
 			};
 			const { tocLabel, seriesLabel } = panel.dataset;
+			const dockButton = panel.parentElement?.querySelector<HTMLButtonElement>("[data-nav-dock]");
 			const titles = panel.querySelectorAll("[data-nav-title]");
 			const showView = (showSeries: boolean) => {
 				toc.hidden = showSeries;
 				if (series) series.hidden = !showSeries;
+				const activeLabel = (showSeries ? seriesLabel : tocLabel) ?? "";
 				for (const title of titles) {
-					title.textContent = (showSeries ? seriesLabel : tocLabel) ?? "";
+					title.textContent = activeLabel;
+				}
+				if (dockButton && activeLabel) {
+					dockButton.setAttribute("aria-label", activeLabel);
 				}
 				if (switchLabel) {
 					switchLabel.textContent = (showSeries ? tocLabel : seriesLabel) ?? "";
@@ -375,10 +383,26 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 			if (!hasToc) return;
 
 			const links = new Map<Element, HTMLAnchorElement>();
-			const setActive = (active: Element) => {
+			let currentActive: Element | null = null;
+			let lockUntil = 0;
+			const desktopNav = matchMedia("(min-width: 1400px)");
+			const setActive = (active: Element, syncScroll = false) => {
+				if (currentActive === active) return;
+				currentActive = active;
 				for (const [heading, anchor] of links) {
 					if (heading === active) anchor.setAttribute("aria-current", "location");
 					else anchor.removeAttribute("aria-current");
+				}
+				if (syncScroll && desktopNav.matches && !toc.hidden) {
+					const activeLink = links.get(active);
+					if (activeLink) {
+						const linkTop = activeLink.offsetTop;
+						const linkBottom = linkTop + activeLink.offsetHeight;
+						const viewTop = scrollArea.scrollTop;
+						const viewBottom = viewTop + scrollArea.clientHeight;
+						if (linkTop < viewTop) scrollArea.scrollTop = Math.max(0, linkTop - 8);
+						else if (linkBottom > viewBottom) scrollArea.scrollTop = linkBottom - scrollArea.clientHeight + 8;
+					}
 				}
 			};
 
@@ -403,32 +427,63 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 				anchor.textContent = heading.textContent?.trim() ?? "";
 				anchor.addEventListener("click", (event) => {
 					if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+					lockUntil = performance.now() + 700;
 					setExpanded(false);
 					closeDock?.();
 					heading.focus({ preventScroll: true });
-					setActive(heading);
+					setActive(heading, true);
 				});
 				li.appendChild(anchor);
 				list.appendChild(li);
 				links.set(heading, anchor);
 			});
 
-			const oldIndex = /^#section-(\d+)$/.exec(location.hash)?.[1];
-			const linkedHeading = headings.find((heading) => links.get(heading)?.hash === location.hash)
+			let decodedHash = "";
+			if (location.hash.length > 1) {
+				try {
+					decodedHash = decodeURIComponent(location.hash.slice(1));
+				} catch {
+					decodedHash = location.hash.slice(1);
+				}
+			}
+			const oldIndex = /^section-(\d+)$/.exec(decodedHash)?.[1];
+			const linkedHeading = headings.find((heading) => heading.id === decodedHash)
 				?? (oldIndex ? headings[Number(oldIndex) - 1] : undefined);
 			setActive(linkedHeading ?? headings[0]);
 			linkedHeading?.scrollIntoView({ block: "start", behavior: "instant" });
 
-			const observer = new IntersectionObserver(
-				(entries) => {
-					for (const entry of entries) {
-						if (entry.isIntersecting) setActive(entry.target);
-					}
-				},
-				{ rootMargin: "-64px 0px -78% 0px" },
-			);
-
-			headings.forEach((h) => observer.observe(h));
+			let headingTops: number[] = [];
+			let pendingSync = 0;
+			const measureHeadings = () => {
+				const scrollY = window.scrollY;
+				headingTops = headings.map((heading) => heading.getBoundingClientRect().top + scrollY);
+			};
+			const syncActiveHeading = () => {
+				pendingSync = 0;
+				if (performance.now() < lockUntil || !headingTops.length) return;
+				const threshold = window.scrollY + Math.min(96, Math.max(48, window.innerHeight * 0.22));
+				let activeIndex = 0;
+				for (let index = 0; index < headingTops.length; index++) {
+					if (headingTops[index] <= threshold) activeIndex = index;
+					else break;
+				}
+				setActive(headings[activeIndex], true);
+			};
+			const scheduleSync = () => {
+				if (!pendingSync) pendingSync = requestAnimationFrame(syncActiveHeading);
+			};
+			const headingResizeObserver = new ResizeObserver(() => {
+				measureHeadings();
+				scheduleSync();
+			});
+			headingResizeObserver.observe(content);
+			headingResizeObserver.observe(document.body);
+			window.addEventListener("resize", () => {
+				measureHeadings();
+				scheduleSync();
+			}, { passive: true });
+			window.addEventListener("scroll", scheduleSync, { passive: true });
+			measureHeadings();
 		}
 
 		function initProgress() {
@@ -443,12 +498,11 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 			let pendingFrame = 0;
 			let start = 0;
 			let total = 0;
-			let offset = 0;
 			const update = () => {
 				pendingFrame = 0;
-				const scrolled = window.scrollY - start + offset;
-				const ratio =
-					total <= 0 ? 1 : Math.min(1, Math.max(0, scrolled / total));
+				const ratio = total <= 0
+					? (window.scrollY > 0 ? 1 : 0)
+					: Math.min(1, Math.max(0, (window.scrollY - start) / total));
 				bar.style.transform = `scaleX(${ratio})`;
 				const percent = Math.round(ratio * 100);
 				if (readingMeter && readingPercent && readingMeter.value !== percent) {
@@ -460,9 +514,10 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 			const measure = () => {
 				const rect = body.getBoundingClientRect();
 				const viewport = window.innerHeight;
-				start = rect.top + window.scrollY;
-				total = rect.height - viewport * 0.5;
-				offset = viewport * 0.25;
+				const bodyTop = rect.top + window.scrollY;
+				start = Math.max(0, bodyTop - viewport * 0.25);
+				const end = Math.max(start, bodyTop + rect.height - viewport * 0.75);
+				total = end - start;
 				if (!pendingFrame) pendingFrame = requestAnimationFrame(update);
 			};
 			const observer = new ResizeObserver(measure);
@@ -694,7 +749,7 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 			flex-direction: column;
 			position: sticky;
 			top: 2rem;
-			max-height: calc(100svh - 4rem);
+			max-height: calc(100svh - 7.5rem);
 			margin: 0;
 			padding-inline: 0.9rem 0;
 			border: 0;
@@ -788,6 +843,10 @@ const { previous: prevPost, next: nextPost } = seriesWindow
 			visibility: visible;
 			transform: none;
 			transition-property: transform, opacity;
+		}
+
+		:global(html:has(.article-nav-slot[data-dock-open])) {
+			overflow: hidden;
 		}
 
 		.article-nav-slot[data-dock-ready] .article-nav__title {

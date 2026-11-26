@@ -14,6 +14,19 @@ Astro.response.headers.set("Cache-Control", "no-store");
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex" />
 		<title>{t("serviceUnavailable")}</title>
+		<script is:inline>
+			(function () {
+				var row = document.cookie.split(";").map(function (item) {
+					return item.trim();
+				}).find(function (item) {
+					return item.startsWith("theme=");
+				});
+				var theme = row ? row.slice(6) : null;
+				if (theme === "dark" || theme === "light") {
+					document.documentElement.classList.add(theme);
+				}
+			})();
+		</script>
 	</head>
 	<body>
 		<main class="error-page">
@@ -25,15 +38,30 @@ Astro.response.headers.set("Cache-Control", "no-store");
 </html>
 
 <style>
-	.error-page {
-		max-width: 42rem;
-		margin: min(20vw, 9rem) auto;
-		padding: 0 1.25rem;
-		font-family: "Paper Mono", "Songti SC", "Yu Mincho", Batang, system-ui, serif;
+	@supports (color: light-dark(#000, #fff)) {
+		:root.light {
+			color-scheme: light;
+		}
+
+		:root.dark {
+			color-scheme: dark;
+		}
+	}
+
+	body {
+		margin: 0;
+		font-family: var(--font-body, "Paper Mono", "Songti SC", "Yu Mincho", Batang, system-ui, serif);
 		line-height: 1.65;
 		color: var(--color-text);
 	}
 
+	.error-page {
+		max-width: 42rem;
+		margin: min(20vw, 9rem) auto;
+		padding: 0 1.25rem;
+	}
+
 	p { margin-block: 1rem; }
 	a { color: var(--color-brand); }
+	a:focus-visible { outline: 1.5px dashed var(--color-brand); outline-offset: 2px; }
 </style>

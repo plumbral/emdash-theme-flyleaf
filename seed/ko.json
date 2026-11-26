@@ -612,6 +612,18 @@
 					]
 				}
 			}
+		],
+		"friends": [
+			{
+				"id": "emdash",
+				"slug": "emdash",
+				"status": "published",
+				"data": {
+					"title": "EmDash 문서",
+					"website": "https://docs.emdashcms.com/",
+					"summary": "EmDash로 글을 쓰고 관리하고 발행하는 공식 안내서."
+				}
+			}
 		]
 	}
 }

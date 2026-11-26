@@ -1,15 +1,16 @@
 ---
 import { t } from "../utils/locale";
-export const prerender = false;
-
 import {
+	getEmDashCollection,
 	getTaxonomyTermsWithCacheHint,
 	SearchUnavailableError,
 	type SearchResponse,
 } from "emdash";
 import Base from "../layouts/Base.astro";
 import Pagination from "../components/Pagination.astro";
-import { escapeHtml, SEARCH_QUERY_LIMIT, searchFlyleaf } from "../flyleaf/search";
+import { isInvalidCursorError, requireContent, withoutCursor } from "../flyleaf/content";
+import { pageTemplatePath, type PageWithTemplate } from "../flyleaf/page-templates";
+import { escapeHtml, highlightTerms, SEARCH_QUERY_LIMIT, searchFlyleaf } from "../flyleaf/search";
 
 const query = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, SEARCH_QUERY_LIMIT);
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
@@ -20,6 +21,7 @@ if (query) {
 	try {
 		searchResponse = await searchFlyleaf(query, cursor);
 	} catch (error) {
+		if (cursor && isInvalidCursorError(error)) return Astro.redirect(withoutCursor(Astro.url), 302);
 		if (!(error instanceof SearchUnavailableError)) throw error;
 		searchUnavailable = true;
 	}
@@ -30,19 +32,40 @@ if (Astro.cache?.enabled && tagsResult) Astro.cache.set(tagsResult.cacheHint);
 const tags = tagsResult?.data ?? [];
 const { items: results, nextCursor } = searchResponse;
 
-const rows = results.map((result) => {
+const pageSlugs = [...new Set(
+	results
+		.filter((result) => result.collection === "pages")
+		.map((result) => result.slug ?? result.id),
+)].sort();
+const pageTemplates = new Map<string, string | undefined>();
+if (pageSlugs.length > 0) {
+	const matchedPages = requireContent(await getEmDashCollection<"pages", PageWithTemplate>("pages", {
+		status: "published",
+		where: { slug: pageSlugs },
+		limit: pageSlugs.length,
+	}));
+	for (const entry of matchedPages.entries) {
+		pageTemplates.set(entry.id, pageTemplatePath(entry.data.flyleaf_template));
+	}
+}
+
+const rows = results.flatMap((result) => {
+	const slugOrId = result.slug ?? result.id;
+	const aliasPath = result.collection === "pages" ? pageTemplates.get(slugOrId) : undefined;
+	if (aliasPath === "/rss.xml") return [];
 	const title = result.title ?? t("untitled");
-	const snippetIsTitle =
-		result.snippet?.replaceAll("<mark>", "").replaceAll("</mark>", "") ===
-		escapeHtml(title);
+	const highlightedTitle = highlightTerms(title, query);
+	const titleMatched = highlightedTitle !== escapeHtml(title);
+	const plainSnippet = result.snippet?.replaceAll("<mark>", "").replaceAll("</mark>", "").trim();
+	const snippetDuplicatesTitle = plainSnippet === escapeHtml(title).trim();
 	const prefix = result.collection === "pages" ? "/pages" : "/posts";
-	return {
-		path: `${prefix}/${encodeURIComponent(result.slug ?? result.id)}`,
+	return [{
+		path: aliasPath ?? `${prefix}/${encodeURIComponent(slugOrId)}`,
 		collectionLabel: result.collection === "pages" ? t("page") : t("post"),
 		title,
-		titleHtml: snippetIsTitle ? result.snippet : undefined,
-		snippet: snippetIsTitle ? undefined : result.snippet,
-	};
+		titleHtml: titleMatched ? highlightedTitle : undefined,
+		snippet: snippetDuplicatesTitle ? undefined : result.snippet,
+	}];
 });
 
 const resultLabel = cursor ? "pageResults" : nextCursor ? "firstResults" : "resultsCount";
@@ -52,6 +75,7 @@ const countLabel = t(resultLabel, { n: rows.length });
 <Base
 	title={query ? `${t("search")} · ${query}` : t("search")}
 	description={t("searchDesc")}
+	robots={query ? "noindex, follow" : undefined}
 >
 	<div class="container">
 		<header class="page-head search-head">
@@ -116,7 +140,7 @@ const countLabel = t(resultLabel, { n: rows.length });
 					<ul class="search-tags__list" role="list">
 						{tags.map((tag) => (
 							<li>
-								<a href={`/tag/${tag.slug}`} class="search-tag">
+								<a href={`/tag/${encodeURIComponent(tag.slug)}`} class="search-tag">
 									<span class="search-tag__hash" aria-hidden="true">#</span>
 									<span>{tag.label}</span>
 								</a>

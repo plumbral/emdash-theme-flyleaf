@@ -4,15 +4,23 @@ import { getCollectionInfo, getEmDashCollection } from "emdash";
 import { Image } from "emdash/ui";
 import Base from "../layouts/Base.astro";
 import Pagination from "../components/Pagination.astro";
-import { requireContent } from "../flyleaf/content";
+import { isInvalidCursorError, requireContent, withoutCursor } from "../flyleaf/content";
 
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const projects = await getCollectionInfo("projects") ? requireContent(await getEmDashCollection("projects", {
-	status: "published",
-	orderBy: { published_at: "desc" },
-	limit: 24,
-	cursor,
-})) : { entries: [], cacheHint: { tags: ["projects"] }, nextCursor: undefined };
+let projects;
+try {
+	projects = await getCollectionInfo("projects")
+		? requireContent(await getEmDashCollection("projects", {
+			status: "published",
+			orderBy: { published_at: "desc" },
+			limit: 24,
+			cursor,
+		}))
+		: { entries: [], cacheHint: { tags: ["projects"] }, nextCursor: undefined };
+} catch (error) {
+	if (cursor && isInvalidCursorError(error)) return Astro.redirect(withoutCursor(Astro.url), 302);
+	throw error;
+}
 if (Astro.cache?.enabled) {
 	Astro.cache.set(projects.cacheHint);
 }
@@ -39,7 +47,8 @@ function githubLink(value?: string) {
 		{projects.entries.length > 0 ? (
 			<ul class="project-list" role="list">
 				{projects.entries.map((project) => {
-					const { title, icon, summary, github_url } = project.data;
+					const { title: rawTitle, icon, summary, github_url } = project.data;
+					const title = typeof rawTitle === "string" && rawTitle.trim() ? rawTitle.trim() : t("untitled");
 					const github = githubLink(github_url);
 					return (
 						<li>
@@ -48,7 +57,7 @@ function githubLink(value?: string) {
 									{icon ? (
 										<Image image={icon} alt="" width={88} height={88} />
 									) : (
-										<span>{Array.from(title.trim())[0]?.toLocaleUpperCase()}</span>
+										<span>{Array.from(title)[0]?.toLocaleUpperCase()}</span>
 									)}
 								</div>
 								<h2 class="project__title" {...project.edit.title}>{title}</h2>

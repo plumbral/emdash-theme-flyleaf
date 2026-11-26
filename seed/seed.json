@@ -357,6 +357,18 @@
 		}
 	],
 	"content": {
+		"friends": [
+			{
+				"id": "emdash",
+				"slug": "emdash",
+				"status": "published",
+				"data": {
+					"title": "EmDash 文档",
+					"website": "https://docs.emdashcms.com/",
+					"summary": "使用 EmDash 撰写、管理与发布内容的官方指南。"
+				}
+			}
+		],
 		"projects": [
 			{
 				"id": "field-notes",

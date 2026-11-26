@@ -5,12 +5,25 @@ import { sql } from "kysely";
 import { getSiteLocale } from "../utils/locale";
 import { requireContent, type PostLink } from "./content";
 
+const maxEmptyHops = 10;
+
 export async function getSeriesPage(seriesId: string, cache: APIContext["cache"], cursor?: string) {
-	const page = requireContent(await getEmDashReferences<InferCollectionData<"posts">>("series", seriesId, "articles", {
-		locale: getSiteLocale(), cursor, limit: 32,
-	}));
-	if (cache?.enabled) cache.set({ tags: ["posts", ...(page.cacheHint?.tags ?? [])] });
-	return { ...page, entries: page.entries.filter((post) => post.data.status === "published" && post.data.slug) };
+	const tags = new Set<string>(["posts"]);
+	let next = cursor;
+	for (let attempt = 0; attempt < maxEmptyHops; attempt++) {
+		const page = requireContent(await getEmDashReferences<InferCollectionData<"posts">>("series", seriesId, "articles", {
+			locale: getSiteLocale(), cursor: next, limit: 32,
+		}));
+		for (const tag of page.cacheHint?.tags ?? []) tags.add(tag);
+		const published = page.entries.filter((post) => post.data.status === "published" && post.data.slug);
+		if (published.length > 0 || !page.nextCursor) {
+			if (cache?.enabled) cache.set({ tags: [...tags] });
+			return { ...page, entries: published };
+		}
+		next = page.nextCursor;
+	}
+	if (cache?.enabled) cache.set({ tags: [...tags] });
+	return { entries: [], nextCursor: next, cacheHint: { tags: [...tags] } };
 }
 
 export async function getSeriesWindow(seriesId: string, postId: string, cache: APIContext["cache"]) {

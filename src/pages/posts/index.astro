@@ -9,11 +9,14 @@ import Base from "../../layouts/Base.astro";
 import PostCard from "../../components/PostCard.astro";
 import Pagination from "../../components/Pagination.astro";
 import CategoryLinks from "../../components/CategoryLinks.astro";
-import { requireContent } from "../../flyleaf/content";
+import { isInvalidCursorError, requireContent, withoutCursor } from "../../flyleaf/content";
 
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const [{ entries: posts, cacheHint, nextCursor }, categoriesResult, settings] =
-	await Promise.all([
+let postsResult;
+let categoriesResult;
+let settings;
+try {
+	[postsResult, categoriesResult, settings] = await Promise.all([
 		getEmDashCollection("posts", {
 			orderBy: { published_at: "desc" },
 			limit: 40,
@@ -22,6 +25,11 @@ const [{ entries: posts, cacheHint, nextCursor }, categoriesResult, settings] =
 		getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
 		getSiteSettingsWithCacheHint(),
 	]);
+} catch (error) {
+	if (cursor && isInvalidCursorError(error)) return Astro.redirect(withoutCursor(Astro.url), 302);
+	throw error;
+}
+const { entries: posts, cacheHint, nextCursor } = postsResult;
 
 if (Astro.cache?.enabled) {
 	Astro.cache.set(cacheHint);
@@ -31,18 +39,20 @@ if (Astro.cache?.enabled) {
 
 const categories = categoriesResult.data;
 const timeZone = siteTimeZone(settings.data.timezone);
+const undatedLabel = t("undated");
 const groupsMap = new Map<string, typeof posts>();
 
 for (const post of posts) {
 	const year = post.data.publishedAt
 		? yearInTimeZone(post.data.publishedAt, timeZone)
-		: t("undated");
+		: undatedLabel;
 	const list = groupsMap.get(year) ?? [];
 	list.push(post);
 	groupsMap.set(year, list);
 }
 
 const yearGroups = [...groupsMap.entries()].map(([year, items]) => ({
+	id: year === undatedLabel ? "year-undated" : `year-${year}`,
 	year,
 	items,
 }));
@@ -79,14 +89,14 @@ const yearGroups = [...groupsMap.entries()].map(([year, items]) => ({
 					{yearGroups.length > 1 && (
 						<nav class="year-index" aria-label={t("archiveYears")}>
 							<ul>
-								{yearGroups.map(({ year }) => <li><a href={`#year-${encodeURIComponent(year)}`}>{year}</a></li>)}
+								{yearGroups.map(({ id, year }) => <li><a href={`#${id}`}>{year}</a></li>)}
 							</ul>
 						</nav>
 					)}
-					{yearGroups.map(({ year, items }) => (
-						<section class="year-group" aria-labelledby={`year-${year}`}>
+					{yearGroups.map(({ id, year, items }) => (
+						<section class="year-group" aria-labelledby={id}>
 							<div class="year-group__head">
-								<h2 id={`year-${year}`} class="year-group__title">
+								<h2 id={id} class="year-group__title">
 									{year}
 								</h2>
 								<span class="year-group__count">{t("postCount", { n: items.length })}</span>

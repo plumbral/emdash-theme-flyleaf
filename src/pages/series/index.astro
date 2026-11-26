@@ -3,18 +3,27 @@ import { getCollectionInfo, getEmDashCollection } from "emdash";
 import Pagination from "../../components/Pagination.astro";
 import Base from "../../layouts/Base.astro";
 import { t } from "../../utils/locale";
-import { requireContent } from "../../flyleaf/content";
+import { isInvalidCursorError, requireContent, withoutCursor } from "../../flyleaf/content";
 
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const { entries, cacheHint, nextCursor } = await getCollectionInfo("series") ? requireContent(await getEmDashCollection("series", {
-	cursor,
-	limit: 24,
-	orderBy: { published_at: "desc" },
-})) : { entries: [], cacheHint: { tags: ["series"] }, nextCursor: undefined };
+let result;
+try {
+	result = await getCollectionInfo("series")
+		? requireContent(await getEmDashCollection("series", {
+			cursor,
+			limit: 24,
+			orderBy: { published_at: "desc" },
+		}))
+		: { entries: [], cacheHint: { tags: ["series"] }, nextCursor: undefined };
+} catch (error) {
+	if (cursor && isInvalidCursorError(error)) return Astro.redirect(withoutCursor(Astro.url), 302);
+	throw error;
+}
+const { entries, cacheHint, nextCursor } = result;
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 ---
 
-<Base title={t("seriesList")}>
+<Base title={t("seriesList")} hasPublishedSeries={cursor ? undefined : entries.length > 0}>
 	<div class="container">
 		<header class="page-head"><h1 class="page-head__title">{t("seriesList")}</h1></header>
 		{entries.length ? (

@@ -612,6 +612,18 @@
 					]
 				}
 			}
+		],
+		"friends": [
+			{
+				"id": "emdash",
+				"slug": "emdash",
+				"status": "published",
+				"data": {
+					"title": "EmDash ドキュメント",
+					"website": "https://docs.emdashcms.com/",
+					"summary": "EmDash での執筆、管理、公開に関する公式ガイド。"
+				}
+			}
 		]
 	}
 }

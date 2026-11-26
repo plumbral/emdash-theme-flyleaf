@@ -31,7 +31,7 @@ const label = t("backToTop");
 		window.addEventListener("resize", () => {
 			positionButton();
 			updateVisibility();
-		});
+		}, { passive: true });
 		button.addEventListener("click", () => {
 			main?.focus({ preventScroll: true });
 			window.scrollTo({ top: 0 });

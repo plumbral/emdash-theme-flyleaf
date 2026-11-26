@@ -32,7 +32,7 @@
 }
 
 :root {
-	--font-body: "Paper Mono", var(--font-chinese);
+	--font-body: "Paper Mono", var(--font-chinese, "Songti SC", "Yu Mincho", Batang, Georgia, serif);
 	--font-ui: var(--font-body);
 	--font-size-xs: 0.9375rem;
 	--font-size-sm: 1rem;
@@ -326,25 +326,6 @@ body {
 	font-family: var(--font-heading);
 	font-weight: var(--font-weight-heading);
 	border-bottom-color: var(--color-brand);
-}
-
-.kami-tag {
-	display: inline-block;
-	padding: 2px 7px;
-	border-radius: var(--radius-xs);
-	background: var(--color-tag-calm);
-	color: var(--color-brand);
-	font-size: 0.75rem;
-	font-weight: 500;
-	line-height: 1.45;
-	letter-spacing: 0.02em;
-	text-decoration: none;
-	transition: background-color var(--transition-fast);
-}
-
-.kami-tag:hover {
-	background: var(--color-tag-bg);
-	text-decoration: none;
 }
 
 .hash-tags {

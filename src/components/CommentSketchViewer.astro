@@ -61,6 +61,8 @@ import { t } from "../utils/locale";
 
 	.sketch-viewer::backdrop { background: rgb(15 17 22 / 0.64); }
 
+	:global(html:has([data-sketch-viewer][open])) { overflow: hidden; }
+
 	.sketch-viewer__content header {
 		display: flex;
 		justify-content: space-between;

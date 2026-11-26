@@ -10,7 +10,7 @@ interface Props {
 const { categories, activePath } = Astro.props;
 const links = [
 	{ href: "/posts", label: t("all") },
-	...categories.map(({ slug, label }) => ({ href: `/category/${slug}`, label })),
+	...categories.map(({ slug, label }) => ({ href: `/category/${encodeURIComponent(slug)}`, label })),
 ];
 ---
 

@@ -9,7 +9,7 @@ const { articleId } = Astro.props;
 
 <section id="article-reactions" class="article-reactions" aria-label={t("articleReactions")} data-article-reactions
 	data-article={articleId} data-endpoint={`/_emdash/api/plugins/${FLYLEAF_PLUGIN_ID}/reactions`}
-	data-error={t("reactionError")} data-limited={t("reactionLimited")} hidden>
+	data-error={t("reactionError")} data-limited={t("reactionLimited")} data-loading hidden>
 	<div class="article-reactions__bar">
 		{articleReactions.map(({ id, emoji, label }) => (
 			<button type="button" class="article-reactions__pill" data-reaction={id} data-reaction-label={t(label)} aria-label={t(label)} aria-pressed="false" hidden>
@@ -46,6 +46,12 @@ const { articleId } = Astro.props;
 		}
 	}
 
+	function clearStoredToken() {
+		try {
+			localStorage.removeItem(tokenKey);
+		} catch {}
+	}
+
 	for (const root of document.querySelectorAll<HTMLElement>("[data-article-reactions]")) {
 		const toggle = root.querySelector<HTMLButtonElement>("[data-reactions-toggle]");
 		const picker = root.querySelector<HTMLElement>("[data-reactions-picker]");
@@ -57,13 +63,14 @@ const { articleId } = Astro.props;
 		const buttons = [...root.querySelectorAll<HTMLButtonElement>("button[data-reaction]")];
 		let selected: ReactionId | null = null;
 		let loading = false;
+		let inFlight: Promise<boolean> | null = null;
 
 		const setPicker = (open: boolean) => {
 			picker.hidden = !open;
 			toggle.setAttribute("aria-expanded", String(open));
 		};
 
-		const request = async (emoji?: ReactionId | null, renewed = false): Promise<boolean> => {
+		const runRequest = async (emoji?: ReactionId | null, renewed = false): Promise<boolean> => {
 			if (loading) return false;
 			loading = true;
 			root.setAttribute("aria-busy", "true");
@@ -95,8 +102,9 @@ const { articleId } = Astro.props;
 				}
 				if (data.renew && !renewed) {
 					token = undefined;
+					clearStoredToken();
 					loading = false;
-					return await request(undefined, true) && await request(emoji, true);
+					return await runRequest(undefined, true) && await runRequest(emoji, true);
 				}
 				if (data.token) {
 					token = data.token;
@@ -123,12 +131,27 @@ const { articleId } = Astro.props;
 				return false;
 			} finally {
 				loading = false;
+				root.removeAttribute("data-loading");
 				root.removeAttribute("aria-busy");
 			}
 		};
 
+		const request = (emoji?: ReactionId | null) => {
+			if (inFlight) return inFlight;
+			const pending = runRequest(emoji).finally(() => {
+				if (inFlight === pending) inFlight = null;
+			});
+			inFlight = pending;
+			return pending;
+		};
+
 		toggle.addEventListener("click", async () => {
-			if (!token && !await request()) return;
+			if (inFlight) {
+				const ready = await inFlight;
+				if (!ready && !token) return;
+			} else if (!token && !(await request())) {
+				return;
+			}
 			const open = Boolean(picker.hidden);
 			setPicker(open);
 			if (open) picker.querySelector("button")?.focus();
@@ -168,6 +191,7 @@ const { articleId } = Astro.props;
 <style>
 	.article-reactions {
 		margin-block-start: clamp(1.8rem, 6vw, 3rem);
+		min-block-size: 2.25rem;
 		scroll-margin-block-start: 1rem;
 	}
 
@@ -177,6 +201,12 @@ const { articleId } = Astro.props;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: .4rem;
+		transition: opacity var(--transition-fast);
+	}
+
+	.article-reactions[data-loading] .article-reactions__bar {
+		opacity: 0;
+		pointer-events: none;
 	}
 
 	.article-reactions__pill,

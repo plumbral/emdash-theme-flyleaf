@@ -1,6 +1,7 @@
 ---
 import type { getComments } from "emdash";
 import { t } from "../utils/locale";
+import { splitCommentLinks } from "../utils/comment-links";
 import { SKETCH_HEIGHT, SKETCH_WIDTH, sketchColors, sketchSizes, sketchPath, splitCommentSketch } from "../utils/comment-sketch";
 
 interface Props {
@@ -36,9 +37,9 @@ const replyTitle = canReply ? t("replyToComment", { name: comment.authorName }) 
 			)}
 		</header>
 		{paragraphs.map((paragraph) => (
-			<p>{paragraph.split(/(https?:\/\/[^\s<>"')\]]+)/g).map((part, index) => index % 2
-				? <a href={part} rel="nofollow ugc noopener noreferrer" target="_blank">{part}</a>
-				: part)}</p>
+			<p>{splitCommentLinks(paragraph).map((part) => part.href
+				? <a href={part.href} rel="nofollow ugc noopener noreferrer" target="_blank">{part.text}</a>
+				: part.text)}</p>
 		))}
 		{sketch && (
 			<button type="button" class="comment-entry__sketch" data-sketch-preview aria-label={t("sketchEnlarge")} aria-haspopup="dialog">
@@ -84,7 +85,9 @@ const replyTitle = canReply ? t("replyToComment", { name: comment.authorName }) 
 		height: 100%;
 		object-fit: cover;
 	}
-	.avatar img:not([data-ready]) { opacity: 0; }
+	@media (scripting: enabled) {
+		.avatar img:not([data-ready]) { opacity: 0; }
+	}
 	.comment-entry header {
 		display: flex;
 		flex-wrap: wrap;

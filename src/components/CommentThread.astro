@@ -18,6 +18,10 @@ const enabled = (await getCollectionInfo("posts"))?.commentsEnabled;
 const { items, total } = enabled
 	? await getComments({ collection: "posts", contentId, threaded: true })
 	: { items: [], total: 0 };
+const renderedCount = items.reduce((sum, item) => sum + 1 + (item.replies?.length ?? 0), 0);
+const countSummary = renderedCount < total
+	? t("commentsShowing", { shown: renderedCount, total })
+	: t("commentsCount", { n: total });
 const locale = getSiteLocale();
 const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
 const formatDate = (value: string) => {
@@ -30,7 +34,7 @@ const formatDate = (value: string) => {
 	data-comment-replies={enableCommentReplies ? "" : undefined}>
 	<header class="discussion__header">
 		<h2 id="comments-heading">{t("comments")}</h2>
-		{total > 0 && <span>{t("commentsCount", { n: total })}</span>}
+		{total > 0 && <span>{countSummary}</span>}
 	</header>
 
 	{items.length > 0 ? (
@@ -52,13 +56,20 @@ const formatDate = (value: string) => {
 
 	<section id="comment-composer" class="discussion__composer" aria-labelledby="comment-form-heading">
 		<header class="discussion__composer-header">
-			<div>
+			<div class="discussion__composer-bar">
 				<h3 id="comment-form-heading" tabindex={enableCommentReplies ? -1 : undefined}>{t("leaveComment")}</h3>
-				<p>{t("commentAvatarHint")}</p>
+				{enableCommentReplies && (
+					<button type="button" class="discussion__cancel-reply" data-cancel-reply hidden>{t("cancelReply")}</button>
+				)}
 			</div>
 			{enableCommentReplies && (
-				<button type="button" class="discussion__cancel-reply" data-cancel-reply hidden>{t("cancelReply")}</button>
+				<blockquote class="discussion__reply-preview" data-reply-preview hidden>
+					<p class="discussion__reply-text" data-reply-text hidden></p>
+					<span class="discussion__reply-sketch" data-reply-sketch hidden aria-hidden="true"></span>
+					<span class="discussion__reply-kind" data-reply-kind hidden>{t("sketchPreview")}</span>
+				</blockquote>
 			)}
+			<p class="discussion__composer-hint">{t("commentAvatarHint")}</p>
 		</header>
 		<CommentForm
 			collection="posts"
@@ -79,10 +90,14 @@ const formatDate = (value: string) => {
 	const form = discussion?.querySelector<HTMLFormElement>("form[data-ec-comment-form]");
 	const heading = discussion?.querySelector<HTMLElement>("#comment-form-heading");
 	const cancel = discussion?.querySelector<HTMLButtonElement>("[data-cancel-reply]");
+	const preview = discussion?.querySelector<HTMLElement>("[data-reply-preview]");
+	const previewText = preview?.querySelector<HTMLElement>("[data-reply-text]");
+	const previewSketch = preview?.querySelector<HTMLElement>("[data-reply-sketch]");
+	const previewKind = preview?.querySelector<HTMLElement>("[data-reply-kind]");
 	const submit = form?.querySelector<HTMLButtonElement>(".ec-comment-form-submit");
 	const status = form?.querySelector<HTMLElement>(".ec-comment-form-status");
 
-	if (discussion && form && heading && cancel && submit && status) {
+	if (discussion && form && heading && cancel && preview && previewText && previewSketch && previewKind && submit && status) {
 		const originalTitle = heading.textContent;
 		let target: string | undefined;
 
@@ -90,6 +105,28 @@ const formatDate = (value: string) => {
 			target = button?.dataset.commentReply;
 			heading.textContent = button?.dataset.replyTitle ?? originalTitle;
 			cancel.hidden = !target;
+
+			const entry = button?.closest<HTMLElement>(".comment-entry");
+			const text = entry
+				? [...entry.querySelectorAll<HTMLParagraphElement>(".comment-entry__content > p")]
+					.map((paragraph) => paragraph.textContent?.trim() ?? "")
+					.filter(Boolean)
+					.join(" ")
+					.replace(/\s+/g, " ")
+				: "";
+			const sketch = entry?.querySelector<SVGSVGElement>(".comment-entry__sketch > svg") ?? null;
+
+			previewText.textContent = text;
+			previewText.hidden = !text;
+			previewSketch.replaceChildren();
+			if (sketch) {
+				const clone = sketch.cloneNode(true) as SVGSVGElement;
+				clone.setAttribute("aria-hidden", "true");
+				previewSketch.appendChild(clone);
+			}
+			previewSketch.hidden = !sketch;
+			previewKind.hidden = !sketch || Boolean(text);
+			preview.hidden = !target || (!text && !sketch);
 		};
 
 		for (const button of discussion.querySelectorAll<HTMLButtonElement>("[data-comment-reply]")) {
@@ -140,7 +177,7 @@ const formatDate = (value: string) => {
 	}
 	.discussion__header span,
 	.discussion__empty,
-	.discussion__composer header p {
+	.discussion__composer-hint {
 		font-size: .875rem;
 		color: var(--color-muted);
 	}
@@ -169,19 +206,70 @@ const formatDate = (value: string) => {
 		border-radius: var(--radius-lg);
 		background: var(--color-surface);
 	}
-	.discussion__composer-header {
+	.discussion__composer-bar {
 		display: flex;
-		align-items: start;
+		align-items: center;
 		justify-content: space-between;
 		gap: .75rem;
 		overflow-wrap: anywhere;
 	}
 	.discussion__composer h3 {
 		font-size: 1.08rem;
-		margin-block-end: .2rem;
 		scroll-margin-block-start: 1rem;
 	}
-	.discussion__composer header p { line-height: 1.55; }
+	.discussion__composer-hint {
+		margin-block-start: .25rem;
+		line-height: 1.55;
+	}
+	.discussion__reply-preview {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .65rem;
+		margin: .55rem 0 .45rem;
+		padding: .55rem .75rem;
+		border: 1px solid var(--color-border);
+		border-inline-start: 2.5px solid var(--color-brand);
+		border-radius: var(--radius);
+		background: var(--color-bg);
+	}
+	.discussion__reply-text {
+		flex: 1 1 12rem;
+		min-width: 0;
+		margin: 0;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		font-size: .875rem;
+		line-height: 1.6;
+		color: var(--color-text-secondary);
+	}
+	.discussion__reply-sketch {
+		flex: none;
+		width: 5.5rem;
+		overflow: hidden;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+		color: var(--color-brand);
+	}
+	.discussion__reply-sketch :global(svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.discussion__reply-kind {
+		font-size: .82rem;
+		color: var(--color-muted);
+	}
+	.discussion__reply-preview[hidden],
+	.discussion__reply-text[hidden],
+	.discussion__reply-sketch[hidden],
+	.discussion__reply-kind[hidden] {
+		display: none;
+	}
 	.discussion__cancel-reply {
 		flex: none;
 		min-block-size: 1.9rem;
@@ -202,6 +290,12 @@ const formatDate = (value: string) => {
 		--ec-form-user-bg-dark: var(--color-bg);
 		--ec-form-user-border: var(--color-border);
 		--ec-form-user-border-dark: var(--color-border);
+		--ec-form-submit-bg: var(--color-brand-solid);
+		--ec-form-submit-bg-dark: var(--color-brand-solid);
+		--ec-form-submit-color: var(--color-on-brand);
+		--ec-form-submit-color-dark: var(--color-on-brand);
+		--ec-form-success-color: light-dark(#157347, #75d39f);
+		--ec-form-error-color: light-dark(#b42318, #f2948e);
 	}
 	.discussion__composer :global(.ec-comment-user-info) {
 		flex-wrap: wrap;

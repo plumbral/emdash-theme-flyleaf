@@ -143,6 +143,8 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 	lang={lang}
 	data-layout-width={appearance.layoutWidth}
 	data-color-palette={appearance.palette}
+	data-theme-light={canvas[0]}
+	data-theme-dark={canvas[1]}
 	style={paletteVariables(appearance.palette)}
 >
 	<head>
@@ -158,11 +160,13 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 			name="theme-color"
 			content={canvas[0]}
 			media="(prefers-color-scheme: light)"
+			data-theme-color="light"
 		/>
 		<meta
 			name="theme-color"
 			content={canvas[1]}
 			media="(prefers-color-scheme: dark)"
+			data-theme-color="dark"
 		/>
 		<title>{fullTitle}</title>
 		<style is:inline>
@@ -190,12 +194,21 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 		/>
 		<script is:inline>
 			(function () {
-				var row = document.cookie.split("; ").find(function (item) {
+				var row = document.cookie.split(";").map(function (item) {
+					return item.trim();
+				}).find(function (item) {
 					return item.startsWith("theme=");
 				});
 				var theme = row ? row.slice(6) : null;
 				if (theme === "dark" || theme === "light") {
-					document.documentElement.classList.add(theme);
+					var root = document.documentElement;
+					root.classList.add(theme);
+					var color = theme === "dark" ? root.dataset.themeDark : root.dataset.themeLight;
+					if (color) {
+						document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+							meta.setAttribute("content", color);
+						});
+					}
 				}
 			})();
 		</script>
@@ -219,7 +232,7 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 							</nav>
 						)}
 
-						<div class="site-tools" aria-label={t("tools")}>
+						<div class="site-tools" role="group" aria-label={t("tools")}>
 							<a
 								href="/search"
 								class="tool-btn"
@@ -329,6 +342,15 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 				connection?: { saveData?: boolean; effectiveType?: string };
 			}).connection;
 			let prefetchTimer = 0;
+			let prefetchAnchor: HTMLAnchorElement | null = null;
+			const cancelPrefetch = (event: Event) => {
+				if (!prefetchAnchor) return;
+				const related = (event as PointerEvent | FocusEvent).relatedTarget;
+				if (related instanceof Node && prefetchAnchor.contains(related)) return;
+				window.clearTimeout(prefetchTimer);
+				prefetchTimer = 0;
+				prefetchAnchor = null;
+			};
 			const prefetchPage = (event: Event) => {
 				const anchor = event.target instanceof Element
 					? event.target.closest<HTMLAnchorElement>("a[data-page-prefetch]")
@@ -339,7 +361,9 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 				if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
 				if (pendingPrefetches.has(url.href) || !navigator.onLine || connection?.saveData || /2g$/.test(connection?.effectiveType ?? "")) return;
 				window.clearTimeout(prefetchTimer);
+				prefetchAnchor = anchor;
 				prefetchTimer = window.setTimeout(() => {
+					prefetchAnchor = null;
 					const link = document.createElement("link");
 					if (!link.relList.supports("prefetch")) return;
 					pendingPrefetches.add(url.href);
@@ -349,12 +373,15 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 				}, 90);
 			};
 			document.addEventListener("pointerover", prefetchPage, { passive: true });
+			document.addEventListener("pointerout", cancelPrefetch, { passive: true });
 			document.addEventListener("focusin", prefetchPage);
+			document.addEventListener("focusout", cancelPrefetch);
 
 			const root = document.documentElement;
 			const toggle = document.querySelector<HTMLButtonElement>(
 				"[data-theme-toggle]",
 			);
+			const themeMetas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
 
 			function setCookie(name: string, value: string, maxAge = 31536000) {
 				const secure = location.protocol === "https:" ? "; Secure" : "";
@@ -370,6 +397,17 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 				? "light"
 				: root.classList.contains("dark") ? "dark" : "system";
 
+			function syncThemeColor() {
+				const light = root.dataset.themeLight;
+				const dark = root.dataset.themeDark;
+				if (!light || !dark) return;
+				for (const meta of themeMetas) {
+					if (theme === "light") meta.content = light;
+					else if (theme === "dark") meta.content = dark;
+					else meta.content = meta.dataset.themeColor === "dark" ? dark : light;
+				}
+			}
+
 			function syncToggle() {
 				if (!toggle) return;
 				const label = toggle.dataset[theme];
@@ -379,6 +417,7 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 			}
 
 			syncToggle();
+			syncThemeColor();
 
 			toggle?.addEventListener("click", () => {
 				theme = nextTheme[theme];
@@ -386,14 +425,16 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 				root.classList.toggle("dark", theme === "dark");
 				setCookie("theme", theme === "system" ? "" : theme);
 				syncToggle();
+				syncThemeColor();
 			});
 
 			document.addEventListener("keydown", (e) => {
-				if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+				if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
 				const target = e.target as HTMLElement | null;
 				if (
 					target?.isContentEditable ||
-					target?.closest("[class*='emdash']")
+					target?.closest("[class*='emdash']") ||
+					(target?.id !== "search-query" && target?.closest("input, textarea, select"))
 				) {
 					return;
 				}
@@ -944,6 +985,23 @@ const year = yearInTimeZone(new Date(), siteTimeZone(settingsResult.data.timezon
 			@media (width < 60rem) {
 				.quiet-shell .site-header {
 					border-bottom: 1px solid var(--color-border);
+				}
+
+				.site-nav :global(.site-menu__root > li) {
+					display: flex;
+					flex-wrap: wrap;
+					align-items: center;
+					gap: 0.25rem 0.65rem;
+				}
+
+				.site-nav :global(.site-menu__children),
+				.site-footer__links :global(.site-menu__children) {
+					display: inline-flex;
+					flex-wrap: wrap;
+					align-items: center;
+					gap: 0.25rem 0.65rem;
+					margin-block-start: 0;
+					padding-inline-start: 0.65rem;
 				}
 			}
 

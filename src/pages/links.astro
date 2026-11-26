@@ -12,17 +12,19 @@ type FriendFields = {
 	icon?: ImageValue;
 };
 
-function makeLink(label: string, url: string, summary?: string, icon?: ImageValue) {
+function makeLink(label: unknown, url: unknown, summary?: string, icon?: ImageValue) {
+	if (typeof url !== "string") return null;
 	const address = URL.canParse(url) ? new URL(url) : null;
 	if (!address || !["http:", "https:"].includes(address.protocol) || address.username || address.password) {
 		return null;
 	}
+	const cleanLabel = typeof label === "string" && label.trim() ? label.trim() : address.hostname;
 	return {
-		label,
+		label: cleanLabel,
 		href: address.href,
-		description: summary?.trim(),
+		description: typeof summary === "string" ? summary.trim() : undefined,
 		icon,
-		initial: Array.from(label.trim())[0]?.toLocaleUpperCase() || "↗",
+		initial: Array.from(cleanLabel)[0]?.toLocaleUpperCase() || "↗",
 	};
 }
 

@@ -89,8 +89,13 @@ const platform = url && ["https:", "http:"].includes(url.protocol) && !url.usern
 		block-size: 2.75rem;
 		margin-block-end: 0.25rem;
 		border-radius: 50%;
-		background: var(--color-brand);
+		background: var(--color-brand-solid);
 		color: var(--color-on-brand);
+		transition: background-color var(--transition-fast);
+	}
+
+	.video-preview__play:is(:hover, :focus-visible) .video-preview__icon {
+		background: var(--color-brand-solid-hover);
 	}
 
 	.video-preview__platform {

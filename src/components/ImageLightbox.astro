@@ -3,22 +3,24 @@ import { t } from "../utils/locale";
 ---
 
 <dialog class="image-lightbox" data-image-lightbox data-open-label={t("imageEnlarge")} aria-label={t("imageViewer")}>
-	<div class="image-lightbox__toolbar">
-		<span class="image-lightbox__count" data-image-count aria-live="polite" hidden></span>
-		<a href="#" data-image-original target="_blank" rel="noopener noreferrer">{t("imageOriginal")}</a>
-		<button type="button" data-image-close aria-label={t("imageClose")} autofocus>
-			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
-		</button>
-	</div>
-	<img data-image-view alt="" />
-	<div class="image-lightbox__footer" data-image-footer>
-		<button type="button" data-image-prev aria-label={t("imagePrevious")}>
-			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-		</button>
-		<p data-image-caption></p>
-		<button type="button" data-image-next aria-label={t("imageNext")}>
-			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-		</button>
+	<div class="image-lightbox__frame">
+		<div class="image-lightbox__toolbar">
+			<span class="image-lightbox__count" data-image-count aria-live="polite" hidden></span>
+			<a href="#" data-image-original target="_blank" rel="noopener noreferrer">{t("imageOriginal")}</a>
+			<button type="button" data-image-close aria-label={t("imageClose")} autofocus>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+			</button>
+		</div>
+		<img data-image-view alt="" />
+		<div class="image-lightbox__footer" data-image-footer>
+			<button type="button" data-image-prev aria-label={t("imagePrevious")}>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+			</button>
+			<p data-image-caption></p>
+			<button type="button" data-image-next aria-label={t("imageNext")}>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+			</button>
+		</div>
 	</div>
 </dialog>
 

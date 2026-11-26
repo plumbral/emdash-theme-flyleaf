@@ -6,13 +6,14 @@ import { getSiteLocale } from "../utils/locale";
 export const SEARCH_QUERY_LIMIT = 120;
 const collections = ["posts", "pages"];
 const limit = 30;
+const cjkPattern = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
 type Match = {
 	collection: string;
 	id: string;
 	slug: string;
 	title: string | null;
-	context: string;
+	context: string | null;
 	rank: number;
 	stamp: string;
 };
@@ -23,15 +24,60 @@ export function escapeHtml(text: string) {
 	})[character]!);
 }
 
+export function queryTerms(query: string) {
+	return [...new Set(query.trim().split(/\s+/).filter(Boolean))];
+}
+
+function escapeRegex(value: string) {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function termMatcher(terms: string[]) {
+	const sorted = [...terms].sort((a, b) => b.length - a.length);
+	if (!sorted.length) return null;
+	return new RegExp(`(${sorted.map(escapeRegex).join("|")})`, "gi");
+}
+
+export function highlightTerms(text: string, query: string) {
+	const matcher = termMatcher(queryTerms(query));
+	if (!matcher) return escapeHtml(text);
+	let result = "";
+	let cursor = 0;
+	for (const match of text.matchAll(matcher)) {
+		const index = match.index ?? 0;
+		if (index > cursor) result += escapeHtml(text.slice(cursor, index));
+		result += `<mark>${escapeHtml(match[0])}</mark>`;
+		cursor = index + match[0].length;
+	}
+	if (cursor < text.length) result += escapeHtml(text.slice(cursor));
+	return result;
+}
+
+function sliceByCodePoints(text: string, start: number, end: number) {
+	return Array.from(text).slice(start, end).join("");
+}
+
 function snippet(text: string, query: string) {
-	const index = text.toLowerCase().indexOf(query.toLowerCase());
-	if (index < 0) return escapeHtml(text.slice(0, 160));
-	const start = Math.max(0, index - 56);
-	const end = index + query.length;
-	const tail = text.slice(end, end + 88);
-	return (start ? "…" : "") + escapeHtml(text.slice(start, index))
-		+ "<mark>" + escapeHtml(text.slice(index, end)) + "</mark>"
-		+ escapeHtml(tail) + (end + tail.length < text.length ? "…" : "");
+	const chars = Array.from(text);
+	const terms = queryTerms(query);
+	const matcher = termMatcher(terms);
+	const firstMatch = matcher ? text.match(matcher) : null;
+	if (!firstMatch || !matcher) {
+		const head = chars.slice(0, 160).join("");
+		return escapeHtml(head) + (chars.length > 160 ? "…" : "");
+	}
+	matcher.lastIndex = 0;
+	const found = matcher.exec(text);
+	if (!found) {
+		const head = chars.slice(0, 160).join("");
+		return escapeHtml(head) + (chars.length > 160 ? "…" : "");
+	}
+	const startPoint = Array.from(text.slice(0, found.index)).length;
+	const matchPoints = Array.from(found[0]).length;
+	const from = Math.max(0, startPoint - 56);
+	const to = Math.min(chars.length, startPoint + matchPoints + 88);
+	const excerpt = sliceByCodePoints(text, from, to);
+	return (from > 0 ? "…" : "") + highlightTerms(excerpt, query) + (to < chars.length ? "…" : "");
 }
 
 function unpackCursor(cursor?: string) {
@@ -48,12 +94,15 @@ function unpackCursor(cursor?: string) {
 export async function searchFlyleaf(query: string, cursor?: string): Promise<SearchResponse> {
 	const locale = getSiteLocale();
 	const options = { collections, locale, status: "published", limit, cursor };
-	if (!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(query)) return search(query, options);
+	const terms = queryTerms(query);
+	if (!terms.length) return { items: [] };
+	if (!cjkPattern.test(query)) return search(query, options);
 
 	const db = await getDb();
 	const fts = new FTSManager(db);
 	const metadata = await fts.getSearchMetadata(collections);
-	if ([...query].length >= 3 && [...metadata.values()].every(({ config }) => config.tokenize === "trigram")) {
+	const allTrigram = [...metadata.values()].every(({ config }) => config.tokenize === "trigram");
+	if (allTrigram && terms.every((term) => Array.from(term).length >= 3)) {
 		return search(query, options);
 	}
 
@@ -61,17 +110,37 @@ export async function searchFlyleaf(query: string, cursor?: string): Promise<Sea
 		if (!searchableFields.length) return [];
 		const titleField = config.titleField ?? (hasTitle ? "title" : null);
 		const title = titleField ? sql.ref(`c.${titleField}`) : sql`NULL`;
-		const matches = (field: string) => sql`instr(lower(${sql.ref(`f.${field}`)}), lower(${query})) > 0`;
-		const contexts = searchableFields.map((field) => sql`WHEN ${matches(field)} THEN ${sql.ref(`f.${field}`)}`);
-		const matchesTitle = titleField && searchableFields.includes(titleField) ? matches(titleField) : sql`0`;
+		const fieldMatches = (field: string, term: string) =>
+			sql`instr(lower(coalesce(${sql.ref(`f.${field}`)}, '')), lower(${term})) > 0`;
+		const termMatchesAnyField = (term: string) =>
+			sql`(${sql.join(searchableFields.map((field) => fieldMatches(field, term)), sql` OR `)})`;
+		const bodyFields = searchableFields.filter((field) => field !== titleField);
+		const contextFields = bodyFields.length ? bodyFields : searchableFields;
+		const matchingContextCases = contextFields.map((field) =>
+			sql`WHEN (${sql.join(terms.map((term) => fieldMatches(field, term)), sql` OR `)}) THEN ${sql.ref(`f.${field}`)}`,
+		);
+		const fallbackContextCases = contextFields.map((field) =>
+			sql`WHEN trim(coalesce(${sql.ref(`f.${field}`)}, '')) <> '' THEN ${sql.ref(`f.${field}`)}`,
+		);
+		const titleIndexed = titleField && searchableFields.includes(titleField);
+		const titleMatchesAllTerms = titleIndexed
+			? sql`(${sql.join(terms.map((term) => fieldMatches(titleField, term)), sql` AND `)})`
+			: sql`0`;
+		const titleMatchesAnyTerm = titleIndexed
+			? sql`(${sql.join(terms.map((term) => fieldMatches(titleField, term)), sql` OR `)})`
+			: sql`0`;
 		return [sql`SELECT ${collection} AS collection, c.id, c.slug, ${title} AS title,
-			CASE ${sql.join(contexts, sql` `)} END AS context,
-			CASE WHEN ${matchesTitle} THEN CASE WHEN lower(${title}) = lower(${query}) THEN 2 ELSE 1 END ELSE 0 END AS rank,
+			CASE ${sql.join([...matchingContextCases, ...fallbackContextCases], sql` `)} ELSE NULL END AS context,
+			CASE
+				WHEN ${titleMatchesAllTerms} THEN CASE WHEN lower(${title}) = lower(${query}) THEN 2 ELSE 1 END
+				WHEN ${titleMatchesAnyTerm} THEN 1
+				ELSE 0
+			END AS rank,
 			coalesce(c.published_at, c.created_at) AS stamp
 			FROM ${sql.ref(fts.getContentTableName(collection))} AS c
 			JOIN ${sql.ref(fts.getFtsTableName(collection))} AS f ON f.rowid = c.rowid
 			WHERE c.status = 'published' AND c.deleted_at IS NULL AND c.slug IS NOT NULL AND c.locale = ${locale}
-			AND (${sql.join(searchableFields.map(matches), sql` OR `)})`];
+			AND (${sql.join(terms.map(termMatchesAnyField), sql` AND `)})`];
 	});
 	if (!selects.length) return { items: [] };
 
@@ -85,8 +154,13 @@ export async function searchFlyleaf(query: string, cursor?: string): Promise<Sea
 	const last = page.at(-1);
 	return {
 		items: page.map(({ collection, id, slug, title, context, rank }) => ({
-			collection, id, slug, locale, title: title ?? undefined, score: rank,
-			snippet: snippet(rank && title ? title : context, query),
+			collection,
+			id,
+			slug,
+			locale,
+			title: title ?? undefined,
+			score: rank,
+			snippet: context ? snippet(context, query) : undefined,
 		})),
 		nextCursor: rows.length > limit && last
 			? Buffer.from(JSON.stringify([last.rank, last.stamp, last.id, last.collection])).toString("base64url")

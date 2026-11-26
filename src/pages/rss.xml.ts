@@ -3,6 +3,7 @@ import { getEmDashCollection, getSiteSettingsWithCacheHint } from "emdash";
 
 import { requireContent } from "../flyleaf/content";
 import { getSiteLocale, t } from "../utils/locale";
+import { extractExcerpt } from "../utils/reading-time";
 import { publicSiteOrigin, resolveBlogSiteIdentity } from "../utils/site-identity";
 import { escapeXml, xmlResponse } from "../utils/xml";
 
@@ -17,27 +18,32 @@ export const GET: APIRoute = async (context) => {
 	}
 	const siteUrl = new URL(publicSiteOrigin(context, settings.data));
 	const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings.data);
-	const posts = data.entries;
-	const updated = Math.max(...posts.map(({ data }) => (data.updatedAt ?? data.publishedAt)?.getTime() ?? 0));
+	const publishedPosts = data.entries.filter((post) => Boolean(post.data.publishedAt));
+	const updated = Math.max(...publishedPosts.map(({ data }) => (data.updatedAt ?? data.publishedAt)?.getTime() ?? 0));
 
-	const items = posts
+	const items = publishedPosts
 		.map((post) => {
-			if (!post.data.publishedAt) return null;
-			const pubDate = post.data.publishedAt.toUTCString();
-
+			const pubDate = post.data.publishedAt!.toUTCString();
 			const postUrl = escapeXml(new URL(`/posts/${encodeURIComponent(post.id)}`, siteUrl).href);
 			const title = escapeXml(post.data.title || t("untitled"));
-			const description = escapeXml(post.data.excerpt || "");
+			const summary = post.data.excerpt?.trim() || extractExcerpt(post.data.content);
+			const description = escapeXml(summary);
+			const labels = [
+				...(post.data.terms?.category ?? []).map((term) => term.label),
+				...(post.data.terms?.tag ?? []).map((term) => term.label),
+			].filter(Boolean);
+			const categories = [...new Set(labels)]
+				.map((label) => `\n      <category>${escapeXml(label)}</category>`)
+				.join("");
 
 			return `    <item>
       <title>${title}</title>
       <link>${postUrl}</link>
       <guid isPermaLink="true">${postUrl}</guid>
-      <pubDate>${pubDate}</pubDate>
+      <pubDate>${pubDate}</pubDate>${categories}
       <description>${description}</description>
     </item>`;
 		})
-		.filter(Boolean)
 		.join("\n");
 
 	const rss = `<?xml version="1.0" encoding="UTF-8"?>
