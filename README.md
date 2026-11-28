@@ -52,7 +52,7 @@ Open the [setup wizard](http://localhost:4321/_emdash/admin/setup). The default 
 
 ## Customize the theme
 
-- **Appearance.** Open **Plugins → Flyleaf Appearance** to choose a palette, page width, and reading layout, or set the homepage title and signature. The home series section appears when enabled and a published series exists. Reactions, comment drawings, and replies have separate switches.
+- **Appearance.** Open **Plugins → Flyleaf Appearance** to choose a palette, page width, reading layout, and auto-excerpt character limit, or set the homepage title and signature. The home series section appears when enabled and a published series exists. Reactions, comment drawings, and replies have separate switches.
 - **Reading.** Jump to a section from the table of contents, follow a series, or open a photo gallery. Posts can also include collapsible sections and links to related articles. Flyleaf includes search, RSS, and a page for your projects. English text uses Allo. The Chinese, Japanese, and Korean versions pair Paper Mono with the appropriate Noto Serif. Code uses Google Sans Code.
 - **Navigation.** In **Menus**, add published pages to the main navigation or the `footer` menu. Page templates route to the archive, series, projects, blogroll, or RSS. Manage site names, links, descriptions, and optional uploaded icons in the blogroll collection. The legacy `blogroll` menu can still supply links and order.
 

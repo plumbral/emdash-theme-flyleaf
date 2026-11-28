@@ -1,21 +1,24 @@
 import type { APIRoute } from "astro";
-import { getEmDashCollection, getSiteSettingsWithCacheHint } from "emdash";
+import { getEmDashCollection, getPluginSettings, getSiteSettingsWithCacheHint } from "emdash";
 
+import { FLYLEAF_PLUGIN_ID, readAppearance } from "../flyleaf/appearance";
 import { requireContent } from "../flyleaf/content";
 import { getSiteLocale, t } from "../utils/locale";
-import { extractExcerpt } from "../utils/reading-time";
+import { resolvePostExcerpt } from "../utils/reading-time";
 import { publicSiteOrigin, resolveBlogSiteIdentity } from "../utils/site-identity";
 import { escapeXml, xmlResponse } from "../utils/xml";
 
 export const GET: APIRoute = async (context) => {
-	const [settings, data] = await Promise.all([
+	const [settings, data, storedAppearance] = await Promise.all([
 		getSiteSettingsWithCacheHint(),
 		getEmDashCollection("posts", { status: "published", orderBy: { published_at: "desc" }, limit: 20 }).then(requireContent),
+		getPluginSettings(FLYLEAF_PLUGIN_ID),
 	]);
 	if (context.cache?.enabled) {
 		context.cache.set(settings.cacheHint);
 		context.cache.set(data.cacheHint);
 	}
+	const appearance = readAppearance(storedAppearance);
 	const siteUrl = new URL(publicSiteOrigin(context, settings.data));
 	const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings.data);
 	const publishedPosts = data.entries.filter((post) => Boolean(post.data.publishedAt));
@@ -26,7 +29,7 @@ export const GET: APIRoute = async (context) => {
 			const pubDate = post.data.publishedAt!.toUTCString();
 			const postUrl = escapeXml(new URL(`/posts/${encodeURIComponent(post.id)}`, siteUrl).href);
 			const title = escapeXml(post.data.title || t("untitled"));
-			const summary = post.data.excerpt?.trim() || extractExcerpt(post.data.content);
+			const summary = resolvePostExcerpt(post.data.excerpt, post.data.content, appearance.autoExcerptLength)?.text ?? "";
 			const description = escapeXml(summary);
 			const labels = [
 				...(post.data.terms?.category ?? []).map((term) => term.label),

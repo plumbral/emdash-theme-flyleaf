@@ -15,6 +15,7 @@ import { resolveBlogSiteIdentity } from "../utils/site-identity";
 import { imageSlot } from "../utils/image-size";
 import { FLYLEAF_PLUGIN_ID, readAppearance } from "../flyleaf/appearance";
 import { requireContent } from "../flyleaf/content";
+import { resolvePostExcerpt } from "../utils/reading-time";
 
 const [{ entries: recentPosts, cacheHint }, settings, storedAppearance] = await Promise.all([
 	getEmDashCollection("posts", {
@@ -61,6 +62,9 @@ const currentYear = yearInTimeZone(new Date(), timeZone);
 const leadThumbnail = leadPost && "show_home_thumbnail" in leadPost.data && leadPost.data.show_home_thumbnail === true
 	? leadPost.data.featured_image
 	: null;
+const leadExcerpt = leadPost
+	? resolvePostExcerpt(leadPost.data.excerpt, leadPost.data.content, appearance.autoExcerptLength)
+	: null;
 ---
 
 <Base
@@ -91,7 +95,9 @@ const leadThumbnail = leadPost && "show_home_thumbnail" in leadPost.data && lead
 								{formatDate(leadPost.data.publishedAt, "short", timeZone)}
 						</time>
 					)}
-					{leadPost.data.excerpt && <p class="home-lead__excerpt" {...leadPost.edit.excerpt}>{leadPost.data.excerpt}</p>}
+					{leadExcerpt && (
+						<p class="home-lead__excerpt" {...(leadExcerpt.isManual ? leadPost.edit.excerpt : {})}>{leadExcerpt.text}</p>
+					)}
 				</div>
 				{leadThumbnail && (
 					<a class="home-lead__thumb" href={`/posts/${encodeURIComponent(leadPost.id)}`} tabindex="-1" aria-hidden="true">
@@ -124,6 +130,7 @@ const leadThumbnail = leadPost && "show_home_thumbnail" in leadPost.data && lead
 										post={post}
 										variant="compact"
 										showThumbnail={"show_home_thumbnail" in post.data && post.data.show_home_thumbnail === true}
+										autoExcerptLength={appearance.autoExcerptLength}
 										dateStyle={post.data.publishedAt && yearInTimeZone(post.data.publishedAt, timeZone) === currentYear ? "monthDay" : "short"}
 										{timeZone}
 									/>
@@ -173,7 +180,6 @@ const leadThumbnail = leadPost && "show_home_thumbnail" in leadPost.data && lead
 		font-family: var(--font-heading);
 		font-size: clamp(1.6rem, 3vw, 2.55rem);
 		line-height: 1.25;
-		text-wrap: balance;
 	}
 
 	.home-hero__description,

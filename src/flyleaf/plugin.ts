@@ -1,7 +1,12 @@
 import { definePlugin } from "emdash";
 import { splitCommentSketch } from "../utils/comment-sketch";
 import messages from "../utils/messages.json";
-import { APPEARANCE_PATH, FLYLEAF_PLUGIN_ID } from "./appearance";
+import {
+	APPEARANCE_PATH,
+	DEFAULT_AUTO_EXCERPT_LENGTH,
+	FLYLEAF_PLUGIN_ID,
+	MAX_AUTO_EXCERPT_LENGTH,
+} from "./appearance";
 import { handleReactions } from "./reaction-route";
 import { colorPalettes, DEFAULT_PALETTE, paletteIds } from "./palettes";
 
@@ -123,6 +128,14 @@ export function createPlugin({ locale, version }: { locale: keyof typeof message
 						{ value: "book", label: copy.readingBook },
 						{ value: "technical", label: copy.readingTechnical },
 					],
+				},
+				autoExcerptLength: {
+					type: "number",
+					label: copy.autoExcerptLength,
+					description: copy.autoExcerptLengthHelp,
+					default: DEFAULT_AUTO_EXCERPT_LENGTH,
+					min: 0,
+					max: MAX_AUTO_EXCERPT_LENGTH,
 				},
 			},
 		},

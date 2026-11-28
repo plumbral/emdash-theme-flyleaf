@@ -2,8 +2,10 @@
 import { t } from "../utils/locale";
 import type { ContentEntry, InferCollectionData } from "emdash";
 import { Image } from "emdash/ui";
+import { DEFAULT_AUTO_EXCERPT_LENGTH } from "../flyleaf/appearance";
 import { imageSlot } from "../utils/image-size";
 import { formatDate } from "../utils/locale";
+import { resolvePostExcerpt } from "../utils/reading-time";
 
 interface Props {
 	post: ContentEntry<InferCollectionData<"posts">>;
@@ -13,6 +15,7 @@ interface Props {
 	headingLevel?: 2 | 3;
 	showExcerpt?: boolean;
 	showThumbnail?: boolean;
+	autoExcerptLength?: number;
 	timeZone?: string;
 }
 
@@ -24,6 +27,7 @@ const {
 	headingLevel = 3,
 	showExcerpt,
 	showThumbnail = false,
+	autoExcerptLength = DEFAULT_AUTO_EXCERPT_LENGTH,
 	timeZone,
 } = Astro.props;
 
@@ -33,6 +37,9 @@ const title = post.data.title || t("untitled");
 const publishedAt = post.data.publishedAt ?? null;
 const thumbnail = showThumbnail ? post.data.featured_image : null;
 const showSummary = showExcerpt ?? (variant !== "compact" || Boolean(thumbnail));
+const summary = showSummary
+	? resolvePostExcerpt(post.data.excerpt, post.data.content, autoExcerptLength)
+	: null;
 ---
 
 <article class:list={["post-item", `post-item--${variant}`, {
@@ -58,9 +65,9 @@ const showSummary = showExcerpt ?? (variant !== "compact" || Boolean(thumbnail))
 					<span class="post-item__cat">{category.label}</span>
 				)}
 			</div>
-			{showSummary && post.data.excerpt && (
-				<p class="post-item__excerpt" {...post.edit.excerpt}>
-					{post.data.excerpt}
+			{summary && (
+				<p class="post-item__excerpt" {...(summary.isManual ? post.edit.excerpt : {})}>
+					{summary.text}
 				</p>
 			)}
 		</div>

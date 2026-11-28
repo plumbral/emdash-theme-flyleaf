@@ -3,12 +3,14 @@ import { siteTimeZone, t } from "../../utils/locale";
 import {
 	getTaxonomyTermsWithCacheHint,
 	getEmDashCollection,
+	getPluginSettings,
 	getSiteSettingsWithCacheHint,
 	decodeSlug,
 } from "emdash";
 import Base from "../../layouts/Base.astro";
 import PostCard from "../../components/PostCard.astro";
 import Pagination from "../../components/Pagination.astro";
+import { FLYLEAF_PLUGIN_ID, readAppearance } from "../../flyleaf/appearance";
 import { isInvalidCursorError, requireContent, withoutCursor } from "../../flyleaf/content";
 import CategoryLinks from "../../components/CategoryLinks.astro";
 
@@ -26,8 +28,9 @@ if (!term) {
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
 let result;
 let settings;
+let storedAppearance;
 try {
-	[result, settings] = await Promise.all([
+	[result, settings, storedAppearance] = await Promise.all([
 		getEmDashCollection("posts", {
 			where: { category: term.slug },
 			orderBy: { published_at: "desc" },
@@ -35,12 +38,14 @@ try {
 			cursor,
 		}).then(requireContent),
 		getSiteSettingsWithCacheHint(),
+		getPluginSettings(FLYLEAF_PLUGIN_ID),
 	]);
 } catch (error) {
 	if (cursor && isInvalidCursorError(error)) return Astro.redirect(withoutCursor(Astro.url), 302);
 	throw error;
 }
 const { entries: posts, cacheHint, nextCursor } = result;
+const appearance = readAppearance(storedAppearance);
 const timeZone = siteTimeZone(settings.data.timezone);
 const categoryPath = `/category/${encodeURIComponent(term.slug)}`;
 
@@ -54,6 +59,7 @@ if (Astro.cache?.enabled) {
 <Base
 	title={`${term.label} · ${t("category")}`}
 	description={term.description || t("categoryDesc", { name: term.label })}
+	appearance={appearance}
 >
 	<div class="container">
 		<header class="page-head">
@@ -68,7 +74,7 @@ if (Astro.cache?.enabled) {
 					<ol class="post-list">
 						{posts.map((post) => (
 							<li>
-								<PostCard post={post} variant="row" dateStyle="short" headingLevel={2} {timeZone} />
+								<PostCard post={post} variant="row" dateStyle="short" headingLevel={2} autoExcerptLength={appearance.autoExcerptLength} {timeZone} />
 							</li>
 						))}
 					</ol>

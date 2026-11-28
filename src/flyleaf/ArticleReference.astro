@@ -1,6 +1,8 @@
 ---
-import { getEmDashEntry } from "emdash";
+import { getEmDashEntry, getPluginSettings } from "emdash";
 import { getSiteLocale, t } from "../utils/locale";
+import { resolvePostExcerpt } from "../utils/reading-time";
+import { FLYLEAF_PLUGIN_ID, readAppearance } from "./appearance";
 import { requireContent } from "./content";
 
 interface Props {
@@ -8,13 +10,20 @@ interface Props {
 }
 
 const id = Astro.props.node.id;
-const result = typeof id === "string" && id
-	? requireContent(await getEmDashEntry("posts", id, { locale: getSiteLocale() }))
-	: null;
+const [result, storedAppearance] = typeof id === "string" && id
+	? await Promise.all([
+		getEmDashEntry("posts", id, { locale: getSiteLocale() }).then(requireContent),
+		getPluginSettings(FLYLEAF_PLUGIN_ID),
+	])
+	: [null, null];
 if (result && Astro.cache?.enabled) Astro.cache.set(result.cacheHint);
 
 const post = result?.entry;
 const visible = post?.data.status === "published" && post.data.slug;
+const appearance = storedAppearance ? readAppearance(storedAppearance) : null;
+const excerpt = visible && post && appearance
+	? resolvePostExcerpt(post.data.excerpt, post.data.content, appearance.autoExcerptLength)
+	: null;
 ---
 
 {visible && post && (
@@ -23,7 +32,7 @@ const visible = post?.data.status === "published" && post.data.slug;
 			{post.data.title || t("untitled")}
 			<span aria-hidden="true">↗</span>
 		</span>
-		{post.data.excerpt && <span class="flyleaf-reference__excerpt">{post.data.excerpt}</span>}
+		{excerpt && <span class="flyleaf-reference__excerpt">{excerpt.text}</span>}
 	</a>
 )}
 

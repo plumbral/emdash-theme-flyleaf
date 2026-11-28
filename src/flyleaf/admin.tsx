@@ -13,7 +13,9 @@ import {
 import messages from "../utils/messages.json";
 import {
 	APPEARANCE_PATH,
+	DEFAULT_AUTO_EXCERPT_LENGTH,
 	FLYLEAF_PLUGIN_ID,
+	MAX_AUTO_EXCERPT_LENGTH,
 	layoutWidth,
 	readAppearance,
 	readingPreset,
@@ -83,6 +85,7 @@ function Appearance() {
 	const formId = useId();
 	const [settings, setSettings] = useState<AppearanceSettings>();
 	const [saved, setSaved] = useState<AppearanceSettings>();
+	const [excerptLengthInput, setExcerptLengthInput] = useState("");
 	const [media, setMedia] = useState<MediaItem>();
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -102,6 +105,7 @@ function Appearance() {
 				setMedia(item);
 				setSettings(appearance);
 				setSaved(appearance);
+				setExcerptLengthInput(String(appearance.autoExcerptLength));
 			} catch {
 				if (!controller.signal.aborted) setLoadError(true);
 			}
@@ -110,12 +114,19 @@ function Appearance() {
 		return () => controller.abort();
 	}, []);
 
+	const trimmedExcerptLength = excerptLengthInput.trim();
+	const parsedExcerptLength = /^\d+$/.test(trimmedExcerptLength) ? Number(trimmedExcerptLength) : Number.NaN;
+	const excerptLengthValid =
+		Number.isSafeInteger(parsedExcerptLength) &&
+		parsedExcerptLength >= 0 &&
+		parsedExcerptLength <= MAX_AUTO_EXCERPT_LENGTH;
 	const changes = settings && saved
 		? Object.fromEntries(Object.entries(settings).filter(([key, value]) => (
 			value !== saved[key as keyof AppearanceSettings]
 		)))
 		: {};
 	const dirty = Object.keys(changes).length > 0;
+	const canSave = dirty && excerptLengthValid;
 	const selectedMedia = media?.id === settings?.signatureMediaId ? media : undefined;
 
 	function update(patch: Partial<AppearanceSettings>) {
@@ -125,7 +136,7 @@ function Appearance() {
 
 	async function save(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (!settings || !dirty || saving) return;
+		if (!settings || !canSave || saving) return;
 		setSaving(true);
 		setSaveError(false);
 		try {
@@ -139,6 +150,7 @@ function Appearance() {
 			}
 			setSettings(appearance);
 			setSaved(appearance);
+			setExcerptLengthInput(String(appearance.autoExcerptLength));
 			toast.add({ title: copy.appearanceSaved, variant: "success", timeout: 3000 });
 		} catch {
 			setSaveError(true);
@@ -153,7 +165,7 @@ function Appearance() {
 				<SaveButton
 					type="submit"
 					form={formId}
-					isDirty={dirty}
+					isDirty={canSave}
 					isSaving={saving}
 					saveLabel={copy.appearanceSave}
 				/>
@@ -218,6 +230,37 @@ function Appearance() {
 									value={settings.readingPreset}
 									onValueChange={(value) => update({ readingPreset: readingPreset(value) })}
 									items={{ book: copy.readingBook, technical: copy.readingTechnical }}
+									disabled={saving}
+								/>
+							</div>
+							<div className="mt-5 border-t border-kumo-line pt-4">
+								<Input
+									type="number"
+									inputMode="numeric"
+									min={0}
+									max={MAX_AUTO_EXCERPT_LENGTH}
+									step={1}
+									className="w-full sm:max-w-xs"
+									label={copy.autoExcerptLength}
+									description={copy.autoExcerptLengthHelp}
+									placeholder={String(DEFAULT_AUTO_EXCERPT_LENGTH)}
+									value={excerptLengthInput}
+									error={excerptLengthValid ? undefined : copy.autoExcerptLengthError}
+									variant={excerptLengthValid ? "default" : "error"}
+									onChange={(event) => {
+										const raw = event.currentTarget.value;
+										setExcerptLengthInput(raw);
+										setSaveError(false);
+										const trimmed = raw.trim();
+										if (!/^\d+$/.test(trimmed)) return;
+										const next = Number(trimmed);
+										if (Number.isSafeInteger(next) && next >= 0 && next <= MAX_AUTO_EXCERPT_LENGTH) {
+											update({ autoExcerptLength: next });
+										}
+									}}
+									onBlur={() => {
+										if (excerptLengthValid) setExcerptLengthInput(String(parsedExcerptLength));
+									}}
 									disabled={saving}
 								/>
 							</div>
@@ -303,7 +346,7 @@ function Appearance() {
 						<div className="flex justify-end">
 							<SaveButton
 								type="submit"
-								isDirty={dirty}
+								isDirty={canSave}
 								isSaving={saving}
 								saveLabel={copy.appearanceSave}
 								announce={false}
